@@ -9,6 +9,9 @@ most two inputs). `k` holds the constants A to G of the rate, which `form` selec
 temperature [K]. A photolysis rate is in s-1. For the other forms `A` is in molecule-based
 units (cm3 molecule-1 s-1 for a two-body reaction), and the model converts the rate to ppb.
 
+With `sw_chem` the names must be unique, the constants and coefficients finite, the input
+coefficients at least 1, `A >= 0`, and `B > 0` for `:power`.
+
 | `form` | rate constant |
 |:-------|:--------------|
 | `:photolysis` | `cloud * A exp(B / cos(zenith))`, zero at night |
@@ -38,6 +41,12 @@ function check_reaction(rx::Reaction, species)
         throw(ArgumentError("reaction $(rx.name): form must be one of $FORMS"))
     length(rx.inputs) <= 2 ||
         throw(ArgumentError("reaction $(rx.name) has more than two input species"))
+    all(isfinite, rx.k) && all(isfinite ∘ last, rx.outputs) ||
+        throw(ArgumentError("reaction $(rx.name): k and the coefficients must be finite"))
+    all(>=(1) ∘ last, rx.inputs) ||
+        throw(ArgumentError("reaction $(rx.name): input coefficients must be at least 1"))
+    rx.k[1] >= 0 && (rx.form !== :power || rx.k[2] > 0) ||
+        throw(ArgumentError("reaction $(rx.name): need A >= 0, and B > 0 for :power"))
     for (n, _) in Iterators.flatten((rx.inputs, rx.outputs))
         n in species || throw(ArgumentError("reaction $(rx.name): unknown species $n"))
     end
@@ -160,7 +169,7 @@ function ChemistryScheme{T}(species::Vector{Symbol}, reactions::Vector{Reaction}
     solved = [i
               for i in eachindex(species)
               if !isempty(terms[i]) && !(species[i] in NOT_SOLVED)]
-    return ChemistryScheme{T}(species, reactions, terms, solved)
+    return ChemistryScheme{T}(copy(species), copy(reactions), terms, solved)
 end
 
 # Index of species `name` in the scheme, or 0 when the scheme does not have it.

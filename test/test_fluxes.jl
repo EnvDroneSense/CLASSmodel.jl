@@ -9,6 +9,8 @@ using CLASSmodel: flux
     @test at(Cosine(2; period = 100), 50) ≈ 2 && at(Cosine(2; period = 100), 0) == 0
     @test at(Block(2; period = 100, start = 50), 60) == 2 &&
           at(Block(2; start = 50), 49) == 0
+    # adjacent blocks do not both act on the common time
+    @test at(Block(2; period = 100), 100) == 2 && at(Block(2; start = 100), 100) == 0
     # an interpolated flux is linear between its values and constant after the last one
     @test at(Interpolated([0, 2, 4]), 1800) ≈ 1 && at(Interpolated([0, 2, 4]), 5400) ≈ 3
     @test at(Interpolated([0, 2, 4]), 1e5) == 4

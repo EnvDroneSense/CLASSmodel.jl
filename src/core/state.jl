@@ -193,6 +193,7 @@ an `ArgumentError`.
 function init_model(x::ModelInput{T};
         constants::PhysicalConstants{T} = PhysicalConstants{T}(),
         plant::AGsParameters{T} = AGsParameters{T}(x.c3c4)) where {T}
+    validate(x)   # the vectors of an input can be changed after construction
     plant.c3c4 === x.c3c4 || throw(ArgumentError(
         "plant holds :$(plant.c3c4) parameters, but input.c3c4 is :$(x.c3c4)"))
     s = ModelState{T}(

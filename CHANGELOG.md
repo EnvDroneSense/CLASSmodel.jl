@@ -30,6 +30,27 @@ An entry outside "Changes to model results" leaves results unchanged.
 - The built-in flux shapes of a `ModelInput{T}` hold numbers of type `T`; `Sun(1)` and
   `Deposition(1)` hold floats. The field `interval` of `Interpolated` has the type of its values.
 - `PhysicalConstants.Rv` is removed: the model did not use it.
+- `ModelInput` rejects more inputs with an `ArgumentError`: `theta <= 0`, negative `q`, `beta` or
+  `ustar`, `alpha` outside [0, 1], `lat` outside [-90, 90]; with `sw_sl`, `z0m` or `z0h` of `0.1 h`
+  or more; on land, `b`, `p`, `CGsat`, `C1sat` or `rsmin` of zero or less, negative `a`, `C2ref`,
+  `wwilt`, `gD`, `rssoilmin`, `Lambda` or `Wl`, `wsat` outside [0, 1] and `wg > wsat`.
+- `ModelInput` rejects duplicate species and species with the name of an output column.
+- `ModelInput` rejects inputs without effect: a nonzero `wCO2` with `ls_type = :ags` on land, and
+  `sw_curad` without `sw_cu` and `sw_rad`.
+- With `sw_chem`, a reaction needs a unique name, finite constants and coefficients, input
+  coefficients of at least 1, `A >= 0`, and `B > 0` for `:power`.
+- `Sine`, `Cosine` and `Block` need `period > 0`, `Interpolated` needs a value and `interval > 0`,
+  and `Deposition` needs `vd >= 0` and is not accepted for `wtheta` and `wq`.
+- `run_model` needs `progress_every > 0`, and `init_model` checks the input again.
+
+### Changes to model results
+
+- The window of `Sine`, `Cosine` and `Block` is `start < t <= start + period`. A `Block` with
+  `start > 0` gives one step less, and adjacent blocks no longer both act at the common time.
+- `run_model` no longer loses a step when `runtime / dt` is just below an integer, as in
+  `runtime = 0.3, dt = 0.1`.
+- With `z0h >= 2` the outputs `T2m`, `q2m`, `e2m` and `esat2m` are `NaN`, and with `z0m >= 2` so are
+  `u2m` and `v2m` (the tree presets). The 2 m height is not above the roughness length there.
 
 ### Features
 
@@ -39,8 +60,16 @@ An entry outside "Changes to model results" leaves results unchanged.
 
 ### Changes
 
+- `ModelInput`, `Segments`, `Interpolated` and `Reaction` compare by value with `==` and `hash`.
+- The slider ranges of `a`, `wsat`, `wfc` and `wwilt` in `input_info` include the soil presets.
 - Every entry of `input_info` has the keys `title`, `unit`, `symbol`, `min`, `max` and `options`,
   with `nothing` where one does not apply.
+
+### Fixes
+
+- Each `ModelInput` holds its own copy of `species`, `reactions`, `Segments` and `Interpolated`
+  values: a change of one input no longer changes the default reactions of later inputs.
+- `mixed_layer_profile` has a corner at each height of `Segments` in `gammatheta` and `gammaq`.
 
 ### Documentation
 

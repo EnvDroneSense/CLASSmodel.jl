@@ -1,5 +1,10 @@
 # Prescribed surface fluxes: a number, or a shape that gives the flux as a function of time.
 
+function require_positive(name, v)
+    v > 0 || throw(ArgumentError("$name must be > 0, got $v"))
+    return v
+end
+
 """
     FluxShape
 
@@ -7,53 +12,71 @@ A surface flux that changes in time. `wtheta`, `wq`, `wCO2` and each entry of `w
 number (constant flux) or one of [`Sine`](@ref), [`Cosine`](@ref), [`Block`](@ref),
 [`Interpolated`](@ref), [`Sun`](@ref), [`Deposition`](@ref). An amplitude has the unit of the
 flux. The input converts the numbers of these shapes to its number type. A new shape needs one
-method of [`CLASSmodel.flux`](@ref); the input keeps it as it is.
+method of [`CLASSmodel.flux`](@ref); the input keeps it as it is. `wtheta` and `wq` do not
+take [`Deposition`](@ref).
 """
 abstract type FluxShape end
 
 """
     Sine(amplitude; period = 43200, start = 0)
 
-`amplitude * sin(pi (t - start) / period)` between `start` and `start + period` [s], else zero.
+`amplitude * sin(pi (t - start) / period)` for `start < t <= start + period` [s], else zero.
+`period` must be above zero.
 """
 struct Sine{T <: Real} <: FluxShape
     amplitude::T
     period::T
     start::T
+    function Sine{T}(amplitude, period, start) where {T}
+        return new{T}(amplitude, require_positive("Sine period", period), start)
+    end
 end
 
 """
     Cosine(amplitude; period = 43200, start = 0)
 
-`amplitude / 2 * (1 - cos(2 pi (t - start) / period))` between `start` and `start + period` [s],
-else zero.
+`amplitude / 2 * (1 - cos(2 pi (t - start) / period))` for `start < t <= start + period` [s],
+else zero. `period` must be above zero.
 """
 struct Cosine{T <: Real} <: FluxShape
     amplitude::T
     period::T
     start::T
+    function Cosine{T}(amplitude, period, start) where {T}
+        return new{T}(amplitude, require_positive("Cosine period", period), start)
+    end
 end
 
 """
     Block(amplitude; period = 43200, start = 0)
 
-`amplitude` between `start` and `start + period` [s], else zero.
+`amplitude` for `start < t <= start + period` [s], else zero.
+`period` must be above zero.
 """
 struct Block{T <: Real} <: FluxShape
     amplitude::T
     period::T
     start::T
+    function Block{T}(amplitude, period, start) where {T}
+        return new{T}(amplitude, require_positive("Block period", period), start)
+    end
 end
 
 """
     Interpolated(values; interval = 3600)
 
 One value every `interval` [s] from the start of the run, with linear interpolation. After the
-last value the flux stays at that value.
+last value the flux stays at that value. `values` is copied and must not be empty. `interval`
+must be above zero.
 """
 struct Interpolated{T <: Real} <: FluxShape
     values::Vector{T}
     interval::T
+    function Interpolated{T}(values, interval) where {T}
+        isempty(values) && throw(ArgumentError("Interpolated needs at least one value"))
+        return new{T}(
+            collect(T, values), require_positive("Interpolated interval", interval))
+    end
 end
 
 """
@@ -68,18 +91,25 @@ end
 """
     Deposition(vd)
 
-Dry deposition: the flux is `-vd * c`, with the deposition velocity `vd` [m s-1].
+Dry deposition: the flux is `-vd * c`, with the deposition velocity `vd >= 0` [m s-1]. The step
+is explicit: keep `vd * dt` below `h`, else `c` changes sign. For `wCO2`, `c` is in mg CO2 m-3.
+Not for `wtheta` and `wq`.
 """
 struct Deposition{T <: Real} <: FluxShape
     vd::T
+    function Deposition{T}(vd) where {T}
+        vd >= 0 || throw(ArgumentError("Deposition vd must be >= 0, got $vd"))
+        return new{T}(vd)
+    end
 end
 
 for S in (:Sine, :Cosine, :Block)
     @eval $S(amplitude; period = 43200, start = 0) = $S(promote(
         float(amplitude), period, start)...)
+    @eval $S(amplitude::T, period::T, start::T) where {T <: Real} = $S{T}(
+        amplitude, period, start)
 end
 function Interpolated(values; interval = 3600)
-    interval > 0 || throw(ArgumentError("Interpolated needs interval > 0"))
     v = float.(collect(values))
     T = promote_type(eltype(v), typeof(float(interval)))
     return Interpolated{T}(v, interval)
@@ -87,6 +117,7 @@ end
 for S in (:Sun, :Deposition)
     @eval $S(v::Union{Integer, Rational}) = $S(float(v))
 end
+Deposition(vd::T) where {T <: Real} = Deposition{T}(vd)
 
 # Throw if a number inside a field of an input is not finite (a Bool and other types pass).
 function check_finite(name, v::Real)
@@ -114,13 +145,14 @@ function fieldvalue(::Type{T}, ::Type{F}, v) where {T, F}
     F <: Tuple && v isa Tuple && return map(w -> fieldvalue(T, eltype(F), w), v)
     F <: AbstractVector && eltype(F) <: Union{Real, FluxShape} && v isa AbstractVector &&
         return eltype(F)[fieldvalue(T, eltype(F), w) for w in v]
+    F <: AbstractVector && return deepcopy(v)   # the input owns its species and reactions
     return v
 end
 
 # Fraction of the window that has passed, or nothing outside the window.
 function window(f, t)
     p = (t - f.start) / f.period
-    return 0 <= p <= 1 ? p : nothing
+    return 0 < p <= 1 ? p : nothing   # a step uses the flux at its end
 end
 
 """

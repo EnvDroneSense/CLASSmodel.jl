@@ -37,8 +37,9 @@ soil_preset(name::Symbol) = preset(SOILS, name, "soil")
 
 Vegetation and roughness parameters of `ModelInput` for `name`: `:short_grass` (the default of
 `ModelInput`), `:maize`, `:broadleaf_trees` or `:needleleaf_trees`. It sets `LAI`, `gD`, `rsmin`,
-`alpha`, `cveg`, `Lambda`, `z0m` and `z0h`. Grass and maize also set `c3c4`. Use it as
-`ModelInput(; surface_preset(:maize)...)`. An unknown name throws an `ArgumentError`.
+`alpha`, `cveg`, `Lambda`, `z0m` and `z0h`. Grass and maize also set `c3c4`; the trees leave it
+as it is (default `:c3`). The trees have `z0m = z0h = 2`, so their 2 m outputs are `NaN`.
+Use it as `ModelInput(; surface_preset(:maize)...)`. An unknown name throws an `ArgumentError`.
 """
 surface_preset(name::Symbol) = preset(SURFACES, name, "surface")
 

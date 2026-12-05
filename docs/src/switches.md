@@ -19,7 +19,7 @@ Only `sw_ml` is on by default. Switch the other components on in the input.
 | `sw_ls` | land surface, with `ls_type = :js` (Jarvis-Stewart) or `:ags` (A-Gs, needs `sw_rad`) |
 | `sw_sea` | with `sw_ls`: open water at the fixed `Ts` instead of land. `G` and `LEref` are `NaN` |
 | `sw_cu` | shallow cumulus: mass flux and cloud core fraction |
-| `sw_curad` | with `sw_cu` and `sw_rad`: the cloud cover of the radiation is `2 ac` of the previous step |
+| `sw_curad` | needs `sw_cu` and `sw_rad`: the cloud cover of the radiation is `2 ac` of the previous step |
 | `sw_chem` | gas-phase chemistry of the input species (see [Species and chemistry](chemistry.md)) |
 
 ```@example quickstart
@@ -63,7 +63,8 @@ run_model(x).h[end]
 
 Without `sw_ls`, `wtheta` and `wq` are prescribed. `wtheta`, `wq`, `wCO2` and each entry of
 `wC` take a number (constant flux) or a [`FluxShape`](@ref). `t` is the time in seconds from
-the start of the run. `period` and `start` are in seconds; the defaults are 43200 and 0.
+the start of the run. `period` and `start` are in seconds; the defaults are 43200 and 0. The
+window is `start < t <= start + period`, and a step uses the flux at its end.
 
 | Shape | Flux |
 |:------|:-----|
@@ -72,9 +73,10 @@ the start of the run. `period` and `start` are in seconds; the defaults are 4320
 | `Block(a; period, start)` | `a` in the window, zero outside |
 | `Interpolated(values; interval)` | linear interpolation of `values`, one every `interval` seconds |
 | `Sun(a)` | `a` times the sine of the solar elevation divided by its noon value, zero at night |
-| `Deposition(vd)` | `-vd` times the mixed-layer value, with `vd` in m s-1 |
+| `Deposition(vd)` | `-vd` times the mixed-layer value, with `vd >= 0` in m s-1 and `vd dt` below `h`; not for `wtheta` and `wq` |
 
 With `sw_ls`, a shape for `wtheta` or `wq` is an error: the land surface gives these fluxes.
+With `ls_type = :ags` on land, A-Gs gives the CO2 flux and `wCO2` must be 0.
 
 ```@example quickstart
 x = ModelInput(; wtheta = Sine(0.1; period = 12 * 3600), wq = Sine(0.1e-3; period = 12 * 3600))

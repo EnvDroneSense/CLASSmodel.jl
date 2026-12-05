@@ -24,6 +24,11 @@ using CLASSmodel: esat, desat, init_model, step!
         p = mixed_layer_profile(x, out, i)
         @test p.theta[3] - p.theta[2] ≈ out.dtheta[i] && p.z[2] == out.h[i]
         @test_throws ArgumentError mixed_layer_profile(x, out, 1; ztop = 100)
+
+        # a corner at each height where a lapse rate changes
+        y = ModelInput(; gammatheta = Segments([500], [0.01, 0]))
+        p = mixed_layer_profile(y, run_model(y), 1; ztop = 1000)
+        @test p.z == [0, 200, 200, 500, 1000] && p.theta ≈ [288, 288, 289, 292, 292]
     end
 
     @testset "progress callback" begin
@@ -33,6 +38,7 @@ using CLASSmodel: esat, desat, init_model, step!
         out = run_model(x; progress_every = 7,
             progress = (i, n, o) -> (push!(calls, i); i < 10))
         @test calls == [7, 14] && isequal(out, map(v -> v[1:14], full))
+        @test_throws ArgumentError run_model(x; progress_every = 0)
         calls = Int[]
         run_model(x; progress_every = 25, progress = (i, n, o) -> push!(calls, i))
         @test calls == [25, 50, 60]
@@ -46,6 +52,7 @@ using CLASSmodel: esat, desat, init_model, step!
 
         out = run_model(x)
         @test length(out.t) == 16                                  # floor(1000 / 60)
+        @test length(run_model(ModelInput(; runtime = 0.3, dt = 0.1)).t) == 3
         @test out.t ≈ 6 .+ (0:15) .* 60 / 3600
         @test all(==(x.h), out.h) && all(==(x.u), out.u)           # mixed layer off: no change
         @test out.wCO2 ≈ fill(0.2, 16)                             # unit conversion round trip
@@ -66,7 +73,7 @@ using CLASSmodel: esat, desat, init_model, step!
         # a column the run loop forgets to write would stay at zero
         out = run_model(ModelInput(;
             runtime = 3600, sw_rad = true, sw_sl = true, sw_ls = true,
-            sw_cu = true, sw_chem = true, sw_wind = true, ls_type = :ags, wCO2 = 0.1, Wl = 1e-4,
+            sw_cu = true, sw_chem = true, sw_wind = true, ls_type = :ags, Wl = 1e-4,
             dC = map(_ -> 1.0, 1:22), wC = map(_ -> 1.0, 1:22)))
         for name in keys(out)
             name in (:wqM, :wCO2M, :M, :ac, :cc) && continue    # zero without clouds

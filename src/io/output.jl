@@ -15,7 +15,8 @@ const ModelOutput{T} = NamedTuple{N, V} where {N, V <: Tuple{Vararg{Vector{T}}}}
     mixed_layer_profile(input, out, i; ztop = 2 * out.h[i]) -> NamedTuple
 
 Corner points `(z, theta, q)` of the profiles at row `i` of `run_model(input)`: constant up to `h`,
-a jump at `h`, then the lapse rates of `input` up to `ztop`.
+a jump at `h`, then the lapse rates of `input` up to `ztop`, with a point at each height of
+[`Segments`](@ref) in between.
 """
 function mixed_layer_profile(
         input::ModelInput, out::ModelOutput, i::Integer; ztop::Real = 2 * out.h[i])
@@ -23,11 +24,15 @@ function mixed_layer_profile(
     h = out.h[i]
     ztop > h || throw(ArgumentError("ztop must exceed the boundary-layer height $h"))
     theta, dtheta, q, dq = out.theta[i], out.dtheta[i], out.q[i], out.dq[i]
+    inside = [z for g in (input.gammatheta, input.gammaq)
+              for z in breakpoints(g)
+              if h < z < ztop]
+    above = [sort!(unique!(inside)); ztop]
     return (
-        z = [zero(h), h, h, ztop],
-        theta = [
-            theta, theta, theta + dtheta, theta + dtheta + rise(input.gammatheta, h, ztop)],
-        q = [q, q, q + dq, q + dq + rise(input.gammaq, h, ztop)]
+        z = [zero(h); h; h; above],
+        theta = [theta; theta; theta + dtheta;
+                 [theta + dtheta + rise(input.gammatheta, h, z) for z in above]],
+        q = [q; q; q + dq; [q + dq + rise(input.gammaq, h, z) for z in above]]
     )
 end
 

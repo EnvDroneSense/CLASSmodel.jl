@@ -15,7 +15,7 @@ struct Segments{T <: Real}
         issorted(z) && length(gamma) == length(z) + 1 && all(isfinite, z) &&
             all(isfinite, gamma) ||
             throw(ArgumentError("Segments needs finite, ascending z and one more gamma than z"))
-        return new{T}(z, gamma)
+        return new{T}(collect(T, z), collect(T, gamma))
     end
 end
 Segments(z, gamma) = Segments{Float64}(z, gamma)
@@ -23,6 +23,10 @@ Segments(z, gamma) = Segments{Float64}(z, gamma)
 # The lapse rates of a number or of `Segments`, as a collection.
 lapse_values(g::Real) = (g,)
 lapse_values(g::Segments) = g.gamma
+
+# The heights where the lapse rate changes.
+breakpoints(g::Real) = typeof(g)[]
+breakpoints(g::Segments) = g.z
 
 "Lapse rate just above the height `h`."
 lapse(g::Real, h) = g

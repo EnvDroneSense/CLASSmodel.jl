@@ -91,7 +91,8 @@ end
     ModelInput(; kwargs...)    # T = Float64
 
 All input of a run. The defaults describe a dry mixed layer with fixed surface
-fluxes. The input is checked when it is constructed (see [`validate`](@ref)).
+fluxes. The input is checked when it is constructed (see [`validate`](@ref)) and holds its
+own copies of the vectors. Do not change them: make a new input.
 
 | Group | Fields |
 |:------|:-------|
@@ -244,12 +245,20 @@ Base.@kwdef struct ModelInput{T <: Real}
 end
 ModelInput(args...) = ModelInput{Float64}(args...)
 
+# equal fields make equal inputs, and equal parts of an input
+fieldlist(x) = Any[getfield(x, i) for i in 1:nfields(x)]
+for S in (:ModelInput, :Segments, :Interpolated, :Reaction)
+    @eval Base.:(==)(a::$S, b::$S) = isequal(fieldlist(a), fieldlist(b))
+    @eval Base.hash(a::$S, h::UInt) = hash(fieldlist(a), hash($(QuoteNode(S)), h))
+end
+
 """
     validate(input::ModelInput)
 
-Throw an `ArgumentError` if `input` cannot be run. The [`ModelInput`](@ref) constructor calls it.
-It checks finite values, ranges, one value per species, the reactions and the switches that
-need each other.
+Throw an `ArgumentError` if `input` cannot be run. The [`ModelInput`](@ref) constructor and
+[`init_model`](@ref) call it. It checks finite values, ranges, the species names, one value per
+species, the reactions (with `sw_chem`) and inputs that need or exclude each other. The soil and
+vegetation values are checked only for land (`sw_ls` without `sw_sea`).
 """
 function validate(x::ModelInput)
     function check(ok, name, rule)
@@ -261,34 +270,56 @@ function validate(x::ModelInput)
 
     foreach(name -> check_finite(name, getfield(x, name)), fieldnames(typeof(x)))
     check(all(>=(0), x.C), :C, ">= 0")
+    allunique(x.species) && !any(n -> haskey(BASE_INFO, n), x.species) ||
+        throw(ArgumentError("species must be unique and no output column, got $(x.species)"))
     for (name, v) in (
         (:C, x.C), (:dC, x.dC), (:gammaC, x.gammaC), (:advC, x.advC), (:wC, x.wC))
         length(v) == length(x.species) ||
             throw(ArgumentError("$name needs one value for each species"))
     end
-    foreach(positive, (:runtime, :dt, :h, :Ps, :P_ref, :Tcbl_ref, :Tft_ref, :z0m, :z0h))
-    foreach(nonnegative, (:qcbl_ref, :qft_ref))
+    foreach(positive,
+        (:runtime, :dt, :h, :Ps, :P_ref, :Tcbl_ref, :Tft_ref, :z0m, :z0h, :theta))
+    foreach(nonnegative, (:qcbl_ref, :qft_ref, :q, :beta, :ustar))
     check(0 <= x.tod_ref <= 24, :tod_ref, "in [0, 24]")
+    check(-90 <= x.lat <= 90, :lat, "in [-90, 90]")
+    if x.sw_sl   # the surface layer reaches from z0 up to 0.1 h
+        foreach(
+            name -> check(getfield(x, name) < x.h / 10, name, "below 0.1 h"), (:z0m, :z0h))
+    end
     x.runtime >= x.dt || throw(ArgumentError("runtime must be at least dt"))
     (x.sw_ml || x.sw_cu) && x.dtheta == 0 && !(encroachment(x) && !x.sw_cu) &&
         throw(ArgumentError("dtheta must be nonzero, or zero with beta = 0 and dq = 0 (encroachment)"))
     # the jump of the layer without an inversion is gamma * h
     x.sw_ml && encroachment(x) && !all(>(0), lapse_values(x.gammatheta)) &&
         throw(ArgumentError("encroachment needs gammatheta > 0"))
-    foreach(fraction, (:cc, :cveg, :c_beta))
-    x.sw_chem && foreach(rx -> check_reaction(rx, x.species), x.reactions)
+    foreach(fraction, (:cc, :cveg, :c_beta, :alpha))
+    if x.sw_chem
+        allunique(rx.name for rx in x.reactions) ||
+            throw(ArgumentError("reaction names must be unique"))
+        foreach(rx -> check_reaction(rx, x.species), x.reactions)
+    end
     x.ls_type in (:js, :ags) ||
         throw(ArgumentError("ls_type must be :js or :ags, got :$(x.ls_type)"))
     x.c3c4 in (:c3, :c4) || throw(ArgumentError("c3c4 must be :c3 or :c4, got :$(x.c3c4)"))
     x.sw_ls && (x.wtheta isa FluxShape || x.wq isa FluxShape) &&
         throw(ArgumentError(
             "with sw_ls the land surface sets the fluxes: wtheta and wq must be numbers"))
+    (x.wtheta isa Deposition || x.wq isa Deposition) &&
+        throw(ArgumentError("Deposition is not a flux of heat or moisture"))
+    x.sw_curad && !(x.sw_cu && x.sw_rad) &&
+        throw(ArgumentError("sw_curad needs sw_cu and sw_rad"))
     if x.sw_ls && !x.sw_sea
-        foreach(positive, (:LAI, :Wmax, :wg))
+        foreach(positive, (:LAI, :Wmax, :wg, :b, :p, :CGsat, :C1sat, :rsmin))
+        foreach(nonnegative, (:a, :C2ref, :wwilt, :gD, :rssoilmin, :Lambda, :Wl))
+        fraction(:wsat)
+        check(x.wg <= x.wsat, :wg, "at most wsat")
         0 < x.w2 < x.wsat || throw(ArgumentError("need 0 < w2 < wsat"))
         x.wwilt < x.wfc <= x.wsat || throw(ArgumentError("need wwilt < wfc <= wsat"))
-        x.ls_type === :ags && !x.sw_rad &&
-            throw(ArgumentError("ls_type = :ags needs sw_rad = true"))
+        if x.ls_type === :ags
+            x.sw_rad || throw(ArgumentError("ls_type = :ags needs sw_rad = true"))
+            x.wCO2 == 0 ||
+                throw(ArgumentError("with ls_type = :ags A-Gs sets the CO2 flux: wCO2 must be 0"))
+        end
     end
     x.sw_cu && positive(:dz_h)
     return x

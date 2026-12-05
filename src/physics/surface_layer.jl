@@ -64,8 +64,9 @@ end
     surface_layer!(s::ModelState)
 
 Surface values, bulk Richardson number, Obukhov length, drag coefficients, friction
-velocity, momentum fluxes and the 2 m diagnostics. The surface values use the drag
-coefficient and the surface resistance of the previous call.
+velocity, momentum fluxes and the 2 m diagnostics (`NaN` for a roughness length of 2 m or
+more). The surface values use the drag coefficient and the surface resistance of the previous
+call.
 """
 function surface_layer!(s::ModelState)
     x, c, ml, wind, sl = s.input, s.constants, s.mixed_layer, s.wind, s.surface_layer
@@ -90,8 +91,9 @@ function surface_layer!(s::ModelState)
     sl.uw = -sl.Cm * ueff * wind.u
     sl.vw = -sl.Cm * ueff * wind.v
 
-    fh2 = profile(psih, 2, x.z0h, sl.L)
-    fm2 = profile(psim, 2, x.z0m, sl.L)
+    # no 2 m values inside the roughness
+    fh2 = x.z0h < 2 ? profile(psih, 2, x.z0h, sl.L) : oftype(sl.L, NaN)
+    fm2 = x.z0m < 2 ? profile(psim, 2, x.z0m, sl.L) : oftype(sl.L, NaN)
     sl.T2m = sl.thetasurf - ml.wtheta / sl.ustar / c.k * fh2
     sl.q2m = sl.qsurf - ml.wq / sl.ustar / c.k * fh2
     sl.u2m = -sl.uw / sl.ustar / c.k * fm2
