@@ -18,6 +18,11 @@ An entry outside "Changes to model results" leaves results unchanged.
 
 ## [Unreleased]
 
+### Tools and tests
+
+- The tests compare a few rows of five cases with stored modelpy output, and the chemistry (reaction
+  table, nitrogen balance, rate constants and two runs) with stored numbers of the C++ CLASS model.
+
 ## [0.3.0] - 2026-11-21
 
 ### Breaking changes
