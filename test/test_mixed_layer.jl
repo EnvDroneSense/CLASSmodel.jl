@@ -27,8 +27,8 @@ using CLASSmodel: qsat
     # the lifting condensation level is where the mixed-layer air is saturated
     out = run_model(ModelInput(; runtime = 600))
     x = ModelInput()
-    T_lcl = out.theta[1] - 9.81 / 1005 * out.zlcl[1]
-    @test out.q[1] / qsat(T_lcl, 101300 - 1.2 * 9.81 * out.zlcl[1])≈1 atol=2e-4
+    T_lcl = out.theta[1] - 9.81 / 1005 * out.lcl[1]
+    @test out.q[1] / qsat(T_lcl, 101300 - 1.2 * 9.81 * out.lcl[1])≈1 atol=2e-4
     # a layer that stays far below saturation does not converge, and says so
     x = ModelInput(; runtime = 60, h = 3000, q = 0.0001, theta = 300)
     @test_logs (:warn, "LCL calculation not converged") match_mode=:any run_model(x)

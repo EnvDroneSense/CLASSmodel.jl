@@ -3,9 +3,13 @@
 # Units are the model units of `ModelInput`. `min` and `max` bound a slider; `validate`
 # stays the only check of a run. The default of `ModelInput()` is the typical value.
 
-num(title, unit, symbol, min, max) = (; title, unit, symbol, min, max)
-flag(title, symbol) = (; title, unit = "-", symbol, min = nothing, max = nothing)
-choice(title, symbol, options) = (; title, unit = "-", symbol, options)
+# every entry has the same keys, `nothing` where one does not apply
+function entry(title, unit, symbol; min = nothing, max = nothing, options = nothing)
+    return (; title, unit, symbol, min, max, options)
+end
+num(title, unit, symbol, min, max) = entry(title, unit, symbol; min, max)
+flag(title, symbol) = entry(title, "-", symbol)
+choice(title, symbol, options) = entry(title, "-", symbol; options)
 
 const INPUT_INFO = (
     runtime = num("Run time", "s", "t_run", 600, 172800),
@@ -41,7 +45,7 @@ const INPUT_INFO = (
     gammaCO2 = num("CO2 lapse rate", "ppm m-1", "γCO2", -0.1, 0.1),
     advCO2 = num("CO2 advection", "ppm s-1", "advCO2", -0.01, 0.01),
     wCO2 = num("Surface CO2 flux", "mg CO2 m-2 s-1", "w'CO2'ₛ", -0.5, 0.5),
-    species = (; title = "Chemical species", unit = "-", symbol = "species"),
+    species = entry("Chemical species", "-", "species"),
     C = num("Initial species mixing ratio", "ppb", "C", 0, 1e9),
     dC = num("Initial species jump", "ppb", "ΔC", -100, 100),
     gammaC = num("Species lapse rate", "ppb m-1", "γC", -0.1, 0.1),
@@ -49,7 +53,7 @@ const INPUT_INFO = (
     wC = num("Surface species flux", "ppb m s-1", "w'C'ₛ", -10, 10),
     sw_chem_constant = flag("Chemistry at the reference state", "sw_chem_constant"),
     sw_photo_constant = flag("Photolysis at the reference time", "sw_photo_constant"),
-    reactions = (; title = "Reactions of the chemistry", unit = "-", symbol = "reactions"),
+    reactions = entry("Reactions of the chemistry", "-", "reactions"),
     tod_ref = num("Reference time of the day", "h UTC", "tod_ref", 0, 24),
     Tcbl_ref = num("Reference temperature of the mixed layer", "K", "Tcbl_ref", 250, 320),
     Tft_ref = num(
@@ -108,9 +112,10 @@ const INPUT_INFO = (
 """
     input_info(name::Symbol) -> NamedTuple
 
-Title, unit and symbol of the `ModelInput` field `name`, with a slider range `min` to `max`
-(not a validity rule, see [`validate`](@ref)). A switch has `min = max = nothing`, a `Symbol`
-field has `options`. For a vector field (`C`, `wC`, ...) the entry is for one value.
+`(; title, unit, symbol, min, max, options)` of the `ModelInput` field `name`. `min` and `max`
+bound a slider (not a validity rule, see [`validate`](@ref)), `options` lists the values of a
+`Symbol` field. A key that does not apply is `nothing`. For a vector field (`C`, `wC`, ...) the
+entry is for one value.
 """
 function input_info(name::Symbol)
     haskey(INPUT_INFO, name) || throw(ArgumentError("unknown input field :$name"))

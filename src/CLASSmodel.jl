@@ -27,11 +27,12 @@ For a run step by step use [`init_model`](@ref) and [`step!`](@ref).
 """
 module CLASSmodel
 
-export ModelInput, soil, surface, PhysicalConstants, AGsParameters, PlantType, C3, C4,
-       validate
+export ModelInput, soil_preset, surface_preset, PhysicalConstants, AGsParameters, validate
 export ModelOutput, run_model, mixed_layer_profile, variable_info, input_info
 export ModelState, init_model, step!
-export FluxShape, Sine, Cosine, Block, Table, Sun, Deposition, Segments, Reaction
+export FluxShape, Sine, Cosine, Block, Interpolated, Sun, Deposition, Segments, Reaction
+# 1.10 cannot parse `public`
+VERSION >= v"1.11" && eval(Expr(:public, :flux, :SPECIES, :REACTIONS))
 
 include("physics/thermo.jl")
 include("io/lapse.jl")

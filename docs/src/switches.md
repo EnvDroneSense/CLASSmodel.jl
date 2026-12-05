@@ -28,6 +28,14 @@ out = run_model(x)
 (H = maximum(out.H), LE = maximum(out.LE), wCO2A = minimum(out.wCO2A))
 ```
 
+`c3c4` selects the A-Gs parameters. To change one of them, give [`run_model`](@ref) a `plant`
+of the same type.
+
+```@example quickstart
+out = run_model(x; plant = AGsParameters(:c4; gmin = 1e-3))
+minimum(out.wCO2A)
+```
+
 ## Encroachment
 
 With `dtheta = 0`, `beta = 0` and `dq = 0` there is no inversion. The mixed layer then grows into
@@ -62,7 +70,7 @@ the start of the run. `period` and `start` are in seconds; the defaults are 4320
 | `Sine(a; period, start)` | `a * sin(pi (t - start) / period)` in the window, zero outside |
 | `Cosine(a; period, start)` | `a / 2 * (1 - cos(2 pi (t - start) / period))` in the window, zero outside |
 | `Block(a; period, start)` | `a` in the window, zero outside |
-| `Table(values; interval)` | linear interpolation of `values`, one every `interval` seconds |
+| `Interpolated(values; interval)` | linear interpolation of `values`, one every `interval` seconds |
 | `Sun(a)` | `a` times the sine of the solar elevation divided by its noon value, zero at night |
 | `Deposition(vd)` | `-vd` times the mixed-layer value, with `vd` in m s-1 |
 

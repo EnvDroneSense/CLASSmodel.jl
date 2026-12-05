@@ -32,7 +32,7 @@ out = run_model(x)
 out.NO2[end], out.phi[end]
 ```
 
-`init_model` and `step!` advance the model one time step at a time. `input_info` and `variable_info` give the title, unit and symbol of each input and output. See the [documentation](https://EnvDroneSense.github.io/CLASSmodel.jl/stable/) for the switches, the output variables and their units.
+`init_model` and `step!` advance the model one time step at a time. `input_info` and `variable_info` give the title, unit and symbol of each input and output. See the [documentation](https://EnvDroneSense.github.io/CLASSmodel.jl/stable/) for the switches, the output variables, their units and the parts of the API that are stable.
 
 To change the code, read [CONTRIBUTING.md](CONTRIBUTING.md).
 

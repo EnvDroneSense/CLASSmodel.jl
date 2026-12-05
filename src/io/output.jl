@@ -117,12 +117,12 @@ function store!(out::ModelOutput, s::ModelState)
     out.LEref[i] = ls.LEref
     out.G[i] = ls.G
 
-    out.zlcl[i] = ml.lcl
+    out.lcl[i] = ml.lcl
     out.RH_h[i] = ml.RH_h
 
     out.ac[i] = cu.ac
     out.M[i] = cu.M
-    out.dz[i] = cu.dz_h
+    out.dz_h[i] = cu.dz_h
 
     out.phi[i] = s.chemistry.phi
     out.k_r05[i] = s.chemistry.k_r05

@@ -18,19 +18,6 @@ const SPECIES_WC0 = float.([
     1, 0, 0, 0, 0, 0, 0, 0, 0, 0.5, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0])
 
 """
-    PlantType
-
-Plant type of the A-Gs scheme: [`C3`](@ref) or [`C4`](@ref).
-"""
-abstract type PlantType end
-
-"C3 plant type of the A-Gs scheme."
-struct C3 <: PlantType end
-
-"C4 plant type of the A-Gs scheme."
-struct C4 <: PlantType end
-
-"""
     PhysicalConstants{T}(; kwargs...)
 
 Physical constants of the model, with the usual values as defaults.
@@ -42,7 +29,6 @@ Base.@kwdef struct PhysicalConstants{T <: Real}
     k::T = 0.4              # Von Karman constant [-]
     g::T = 9.81             # gravity acceleration [m s-2]
     Rd::T = 287             # gas constant for dry air [J kg-1 K-1]
-    Rv::T = 461.5           # gas constant for water vapor [J kg-1 K-1]
     bolz::T = 5.67e-8       # Stefan-Boltzmann constant [W m-2 K-4]
     rhow::T = 1000          # density of water [kg m-3]
     S0::T = 1368            # solar constant [W m-2]
@@ -58,12 +44,14 @@ end
 PhysicalConstants(args...) = PhysicalConstants{Float64}(args...)
 
 """
-    AGsParameters{T}(plant)
+    AGsParameters(plant; kwargs...)
+    AGsParameters{T}(plant; kwargs...)
 
-Parameters of the A-Gs scheme for one plant type, `plant` being [`C3`](@ref)`()`
-or [`C4`](@ref)`()`.
+Parameters of the A-Gs scheme: the values of the plant type `plant` (`:c3` or `:c4`), with each
+keyword in place of the value of that name, as in `AGsParameters(:c3; gmin = 1e-3)`.
 """
 Base.@kwdef struct AGsParameters{T <: Real}
+    c3c4::Symbol    # plant type of the values, must equal the input `c3c4`
     CO2comp298::T   # CO2 compensation concentration [mg m-3]
     Q10CO2::T       # parameter of the CO2 compensation concentration [-]
     gm298::T        # mesophyll conductance at 298 K [mm s-1]
@@ -81,18 +69,21 @@ Base.@kwdef struct AGsParameters{T <: Real}
     gmin::T         # cuticular (minimum) conductance [m s-1]
 end
 
-AGsParameters(plant::PlantType) = AGsParameters{Float64}(plant)
-function AGsParameters{T}(::C3) where {T}
-    AGsParameters{T}(;
+const PLANTS = (
+    c3 = (
         CO2comp298 = 68.5, Q10CO2 = 1.5, gm298 = 7.0, Ammax298 = 2.2, Q10gm = 2.0, T1gm = 278,
         T2gm = 301, Q10Am = 2.0, T1Am = 281, T2Am = 311, f0 = 0.89, ad = 0.07, alpha0 = 0.017,
-        Kx = 0.7, gmin = 0.25e-3)
-end
-function AGsParameters{T}(::C4) where {T}
-    AGsParameters{T}(;
+        Kx = 0.7, gmin = 0.25e-3),
+    c4 = (
         CO2comp298 = 4.3, Q10CO2 = 1.5, gm298 = 17.5, Ammax298 = 1.7, Q10gm = 2.0, T1gm = 286,
         T2gm = 309, Q10Am = 2.0, T1Am = 286, T2Am = 311, f0 = 0.85, ad = 0.15, alpha0 = 0.014,
         Kx = 0.7, gmin = 0.25e-3)
+)
+
+AGsParameters(plant::Symbol; kwargs...) = AGsParameters{Float64}(plant; kwargs...)
+function AGsParameters{T}(plant::Symbol; kwargs...) where {T}
+    values = preset(PLANTS, plant, "plant type")
+    return AGsParameters{T}(; c3c4 = plant, values..., kwargs...)
 end
 
 """
@@ -119,8 +110,8 @@ fluxes. The input is checked when it is constructed (see [`validate`](@ref)).
 Notes: `wtheta`, `wq`, `wCO2` and each entry of `wC` take a number or a [`FluxShape`](@ref). The `gamma*` fields
 take a number or [`Segments`](@ref). `wCO2` is in mg CO2 m-2 s-1. With `dtheta = 0`, `beta = 0`
 and `dq = 0` the mixed layer grows by encroachment (not with `sw_cu`): it has no inversion and
-the jump is `gammatheta * h`. Use [`soil`](@ref) and [`surface`](@ref) for preset parameter sets. See the
-switches and chemistry pages.
+the jump is `gammatheta * h`. Use [`soil_preset`](@ref) and [`surface_preset`](@ref) for preset
+parameter sets. See the switches and chemistry pages.
 """
 Base.@kwdef struct ModelInput{T <: Real}
     # time

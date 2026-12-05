@@ -2,11 +2,17 @@
     @testset "element type" begin
         y = ModelInput{Float32}(; h = 300)
         @test y isa ModelInput{Float32} && y.h === 300.0f0
-        @test ModelInput{Float32}(; wtheta = Sine(0.1)).wtheta isa Sine{Float64}
+        # every built-in shape takes the number type of the input
+        for f in (Sine(1), Cosine(1), Block(1), Interpolated([1, 2]), Sun(1), Deposition(1))
+            S = Base.typename(typeof(f)).wrapper
+            @test f isa S{Float64}
+            @test ModelInput{Float32}(; wtheta = f).wtheta isa S{Float32}
+        end
         @test ModelInput{Float32}(; gammatheta = Segments([1.0], [0.0, 1.0])).gammatheta isa
               Segments{Float32}
-        @test AGsParameters(C3()) isa AGsParameters{Float64}
-        @test AGsParameters{Float32}(C4()) isa AGsParameters{Float32}
+        @test AGsParameters(:c3) isa AGsParameters{Float64}
+        @test AGsParameters{Float32}(:c4; gmin = 1e-3).gmin === 1.0f-3
+        @test_throws ArgumentError AGsParameters(:c5)
     end
 
     @testset "input_info" begin
@@ -14,13 +20,13 @@
         @test keys(CLASSmodel.INPUT_INFO) == fieldnames(ModelInput)   # every field, no extra
         for name in fieldnames(ModelInput)
             info, v = input_info(name), getfield(x, name)
+            @test keys(info) == (:title, :unit, :symbol, :min, :max, :options)
             if v isa Vector{<:Union{Real, FluxShape}}    # one value for each species
-                @test hasproperty(info, :options) ? all(in(info.options), v) :
-                      all(e -> info.min <= e <= info.max, v)
+                @test all(e -> info.min <= e <= info.max, v)
             elseif v isa Symbol
                 @test v in info.options
-            elseif v isa Vector    # the reactions: a title only
-                @test info.title isa String
+            elseif v isa Vector    # species and reactions: no range
+                @test info.min === info.options === nothing
             elseif v isa Bool
                 @test info.min === nothing && info.max === nothing
             else
@@ -33,15 +39,16 @@
     @testset "presets" begin
         defaults = ModelInput()
         for name in keys(CLASSmodel.SOILS)
-            @test ModelInput(; soil(name)...) isa ModelInput
+            @test ModelInput(; soil_preset(name)...) isa ModelInput
         end
         for name in keys(CLASSmodel.SURFACES)
-            @test ModelInput(; surface(name)...) isa ModelInput
+            @test ModelInput(; surface_preset(name)...) isa ModelInput
         end
-        @test all(getfield(defaults, k) == v for (k, v) in pairs(soil(:sandy_loam)))
-        @test all(getfield(defaults, k) == v for (k, v) in pairs(surface(:short_grass)))
-        @test ModelInput(; surface(:maize)...).c3c4 == :c4
-        @test_throws ArgumentError soil(:rock)
+        @test all(getfield(defaults, k) == v for (k, v) in pairs(soil_preset(:sandy_loam)))
+        @test all(getfield(defaults, k) == v
+        for (k, v) in pairs(surface_preset(:short_grass)))
+        @test ModelInput(; surface_preset(:maize)...).c3c4 == :c4
+        @test_throws ArgumentError soil_preset(:rock)
     end
 
     @testset "validation" begin

@@ -183,14 +183,18 @@ mutable struct ModelState{T <: Real}
 end
 
 """
-    init_model(input; constants = PhysicalConstants{T}(), plant = <preset of input.c3c4>) -> ModelState
+    init_model(input; constants = PhysicalConstants{T}(), plant = AGsParameters{T}(input.c3c4))
+        -> ModelState
 
 Build the initial state from `input` and compute the initial diagnostics. `plant` holds the
-A-Gs parameters. The default is [`C3`](@ref) or [`C4`](@ref), as `input.c3c4` selects.
+A-Gs parameters ([`AGsParameters`](@ref)). Its `c3c4` must equal `input.c3c4`, else it throws
+an `ArgumentError`.
 """
 function init_model(x::ModelInput{T};
         constants::PhysicalConstants{T} = PhysicalConstants{T}(),
-        plant::AGsParameters{T} = AGsParameters{T}(x.c3c4 == :c3 ? C3() : C4())) where {T}
+        plant::AGsParameters{T} = AGsParameters{T}(x.c3c4)) where {T}
+    plant.c3c4 === x.c3c4 || throw(ArgumentError(
+        "plant holds :$(plant.c3c4) parameters, but input.c3c4 is :$(x.c3c4)"))
     s = ModelState{T}(
         x, constants, plant,
         MixedLayerState{T}(;

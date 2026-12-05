@@ -69,11 +69,11 @@ const BASE_INFO = (
     LEpot = info("Potential latent heat flux", "W m-2", "LEpot"),
     LEref = info("Reference latent heat flux", "W m-2", "LEref"),
     G = info("Ground heat flux", "W m-2", "G"),
-    zlcl = info("Lifting condensation level", "m", "zlcl"),
+    lcl = info("Lifting condensation level", "m", "zlcl"),
     RH_h = info("Relative humidity at h", "-", "RH(h)"),
     ac = info("Cloud core fraction", "-", "ac"),
     M = info("Cumulus mass flux", "m s-1", "M"),
-    dz = info("Transition layer thickness", "m", "Δz"),
+    dz_h = info("Transition layer thickness", "m", "Δz"),
     phi = info("Photostationary state of NO, NO2 and O3", "-", "φ"),
     k_r05 = info("NO2 photolysis rate", "s-1", "k_r05")
 )

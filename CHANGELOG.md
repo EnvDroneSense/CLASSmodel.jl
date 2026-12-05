@@ -18,6 +18,34 @@ An entry outside "Changes to model results" leaves results unchanged.
 
 ## [Unreleased]
 
+### Breaking changes
+
+- `soil` and `surface` are renamed to `soil_preset` and `surface_preset` (`surface` collided with
+  Makie).
+- `PlantType`, `C3` and `C4` are removed. `AGsParameters(C3())` becomes `AGsParameters(:c3)`.
+  `AGsParameters` has a new field `c3c4`, and a `plant` whose type differs from `input.c3c4` is an
+  `ArgumentError`.
+- The output columns `dz` and `zlcl` are renamed to `dz_h` and `lcl`.
+- The flux shape `Table` is renamed to `Interpolated`.
+- The built-in flux shapes of a `ModelInput{T}` hold numbers of type `T`; `Sun(1)` and
+  `Deposition(1)` hold floats. The field `interval` of `Interpolated` has the type of its values.
+- `PhysicalConstants.Rv` is removed: the model did not use it.
+
+### Features
+
+- `AGsParameters` takes keywords that replace values of the plant type: `AGsParameters(:c3; gmin = 1e-3)`.
+- `CLASSmodel.flux`, `CLASSmodel.SPECIES` and `CLASSmodel.REACTIONS` are public (declared on Julia
+  1.11 and later).
+
+### Changes
+
+- Every entry of `input_info` has the keys `title`, `unit`, `symbol`, `min`, `max` and `options`,
+  with `nothing` where one does not apply.
+
+### Documentation
+
+- The API page states which parts of the API are stable, and documents `CLASSmodel.flux`.
+
 ### Tools and tests
 
 - The tests compare a few rows of five cases with stored modelpy output, and the chemistry (reaction

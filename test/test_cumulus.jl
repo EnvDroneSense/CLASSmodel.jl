@@ -6,7 +6,7 @@
     # clouds form in the moist run
     @test maximum(out.ac) > 0 && maximum(out.M) > 0
     @test all(out.M .>= 0) && all(out.wqM .>= 0)
-    @test all(out.dz .>= 50)
+    @test all(out.dz_h .>= 50)
 
     # a dry mixed layer stays below saturation at its top: no clouds
     dry = run_model(ModelInput(; runtime = 3600, sw_rad = true, sw_sl = true, sw_ls = true,

@@ -9,15 +9,15 @@ using CLASSmodel: flux
     @test at(Cosine(2; period = 100), 50) ≈ 2 && at(Cosine(2; period = 100), 0) == 0
     @test at(Block(2; period = 100, start = 50), 60) == 2 &&
           at(Block(2; start = 50), 49) == 0
-    # a table is linear between its values and constant after the last one
-    @test at(Table([0, 2, 4]), 1800) ≈ 1 && at(Table([0, 2, 4]), 5400) ≈ 3
-    @test at(Table([0, 2, 4]), 1e5) == 4
+    # an interpolated flux is linear between its values and constant after the last one
+    @test at(Interpolated([0, 2, 4]), 1800) ≈ 1 && at(Interpolated([0, 2, 4]), 5400) ≈ 3
+    @test at(Interpolated([0, 2, 4]), 1e5) == 4
     @test at(Sun(2.0), 5.5 * 3600) > at(Sun(2.0), 2 * 3600) > 0 == at(Sun(2.0), 17 * 3600)
     @test at(0.3, 10) == 0.3 && flux(Deposition(0.01), x, 0, 5.0) == -0.05
 
-    # a constant table is the constant flux, bit for bit
+    # constant values are the constant flux, bit for bit
     run(; kw...) = run_model(ModelInput(; runtime = 7200, kw...))
-    @test run(; wtheta = Table([0.1, 0.1, 0.1])).h == run().h
+    @test run(; wtheta = Interpolated([0.1, 0.1, 0.1])).h == run().h
     # dry deposition in a layer of fixed height: C decays as exp(-vd t / h)
     dep = map(j -> j == 2 ? Deposition(0.01) : 0.0, 1:22)
     out = run_model(ModelInput(; runtime = 3600, dt = 1, wtheta = 0, wq = 0, wC = dep))
