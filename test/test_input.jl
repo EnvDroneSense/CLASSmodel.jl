@@ -3,7 +3,8 @@
         y = ModelInput{Float32}(; h = 300)
         @test y isa ModelInput{Float32} && y.h === 300.0f0
         @test ModelInput{Float32}(; wtheta = Sine(0.1)).wtheta isa Sine{Float64}
-        @test ModelInput{Float32}(; gammatheta = Segments([1.0], [0.0, 1.0])).gammatheta isa Segments{Float32}
+        @test ModelInput{Float32}(; gammatheta = Segments([1.0], [0.0, 1.0])).gammatheta isa
+              Segments{Float32}
         @test AGsParameters(C3()) isa AGsParameters{Float64}
         @test AGsParameters{Float32}(C4()) isa AGsParameters{Float32}
     end
@@ -54,7 +55,9 @@
             (; sw_ls = true, w2 = 0.472), (; sw_cu = true, dz_h = 0),
             (; theta = NaN), (; wtheta = Sine(NaN)),
             (; dtheta = 0, beta = 0, dq = 0, gammatheta = 0),   # no inversion needs a lapse rate
-            (; sw_chem = true, reactions = [Reaction(:x, :nonsense, [:O3 => 1], [:Product => 1.0], ntuple(_ -> 1.0, 7))]),
+            (; sw_chem = true,
+                reactions = [Reaction(
+                    :x, :nonsense, [:O3 => 1], [:Product => 1.0], ntuple(_ -> 1.0, 7))]),
             (; C = map(_ -> -1.0, 1:22)), (; wC = map(_ -> NaN, 1:22)),
             (; tod_ref = 25), (; P_ref = 0), (; qcbl_ref = -0.1)
         )

@@ -133,7 +133,8 @@ Base.@kwdef mutable struct SpeciesState{T <: Real}
 end
 
 function SpeciesState(x::ModelInput{T}) where {T}
-    return SpeciesState{T}(copy(x.C), copy(x.dC), (zeros(T, length(x.species)) for _ in 1:5)...)
+    return SpeciesState{T}(
+        copy(x.C), copy(x.dC), (zeros(T, length(x.species)) for _ in 1:5)...)
 end
 
 "State of the chemistry: the scheme, the rate constants, the solver work arrays, diagnostics."
@@ -149,7 +150,8 @@ mutable struct ChemistryState{T <: Real}
 end
 
 function ChemistryState(x::ModelInput{T}) where {T}
-    scheme = x.sw_chem ? ChemistryScheme{T}(x.species, x.reactions) : ChemistryScheme{T}(x.species, Reaction[])
+    scheme = x.sw_chem ? ChemistryScheme{T}(x.species, x.reactions) :
+             ChemistryScheme{T}(x.species, Reaction[])
     n, m = length(scheme.reactions), length(x.species)
     return ChemistryState{T}(scheme, zeros(T, n), zeros(T, n),
         zeros(T, m), zeros(T, m), zeros(T, m), zero(T), zero(T))
@@ -192,7 +194,8 @@ function init_model(x::ModelInput{T};
     s = ModelState{T}(
         x, constants, plant,
         MixedLayerState{T}(;
-            h = x.h, theta = x.theta, dtheta = x.dtheta, wtheta = flux(x.wtheta, x, x.dt, x.theta),
+            h = x.h, theta = x.theta, dtheta = x.dtheta, wtheta = flux(
+                x.wtheta, x, x.dt, x.theta),
             q = x.q, dq = x.dq, wq = flux(x.wq, x, x.dt, x.q), CO2 = x.CO2, dCO2 = x.dCO2),
         WindState{T}(; u = x.u, du = x.du, v = x.v, dv = x.dv),
         RadiationState{T}(; Q = x.Q, cc = x.cc),

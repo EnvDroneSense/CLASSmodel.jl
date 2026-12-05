@@ -103,7 +103,8 @@ function chemistry!(s::ModelState, dt)
     K21 = rate_of(ch.Kcbl, scheme, :r21)   # NO + O3
     iNO, iNO2, iO3 = species_index.((scheme,), (:NO, :NO2, :O3))
     ch.phi = isnan(K05 + K21) || 0 in (iNO, iNO2, iO3) ? oftype(K05, NaN) :
-             K05 > 1e-10 && y[iNO2] > 1e-5 ? K21 * y[iNO] * y[iO3] / (K05 * y[iNO2]) : zero(K05)
+             K05 > 1e-10 && y[iNO2] > 1e-5 ? K21 * y[iNO] * y[iO3] / (K05 * y[iNO2]) :
+             zero(K05)
     ch.k_r05 = K05
 
     solve_chemistry!(y, ch.y0, ch.fsc, q_ft, scheme, ch.Kft, dt)

@@ -153,7 +153,8 @@ function mixed_layer!(s::ModelState)
     end
 
     # dz_h relaxes to lcl - h with a 2 h time scale when clouds exist or lcl - h < 300 m
-    cu.dztend = cu.ac > 0 || ml.lcl - ml.h < 300 ? ((ml.lcl - ml.h) - cu.dz_h) / 7200 : zero(cu.dztend)
+    cu.dztend = cu.ac > 0 || ml.lcl - ml.h < 300 ? ((ml.lcl - ml.h) - cu.dz_h) / 7200 :
+                zero(cu.dztend)
     return s
 end
 

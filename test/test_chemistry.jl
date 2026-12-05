@@ -44,22 +44,28 @@
         yield[19] = Reaction(r.name, r.form, r.inputs, [:OH => 2.0, :Product => 1.0], r.k)
         @test chem(; iso..., reactions = yield).OH[end] > chem(; iso...).OH[end]
         # a scheme of one new reaction: O3 decays to a product at the rate A
-        decay = [Reaction(:d1, :constant, [:O3 => 1], [:Product => 1.0], (1e-13, 0, 0, 0, 0, 0, 0))]
+        decay = [Reaction(
+            :d1, :constant, [:O3 => 1], [:Product => 1.0], (1e-13, 0, 0, 0, 0, 0, 0))]
         e = chem(; reactions = decay, sw_ml = false)
         @test 0 < e.O3[end] < e.O3[1] && all(isnan, e.k_r05)
-        @test_throws ArgumentError chem(; reactions = [Reaction(:bad, :constant,
-            [:NO => 1, :O3 => 1, :OH => 1], [:Product => 1.0], r.k)])
+        @test_throws ArgumentError chem(;
+            reactions = [Reaction(:bad, :constant,
+                [:NO => 1, :O3 => 1, :OH => 1], [:Product => 1.0], r.k)])
     end
 end
 
 @testset "scheme with two species" begin
-    rx = [Reaction(:a, :constant, [:A => 1], [:B => 1.0], (1e-12, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0))]
+    rx = [Reaction(
+        :a, :constant, [:A => 1], [:B => 1.0], (1e-12, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0))]
     x = ModelInput(; species = [:A, :B], reactions = rx, sw_chem = true, runtime = 600,
-        C = [10.0, 0.0], dC = [0.0, 0.0], gammaC = [0.0, 0.0], advC = [0.0, 0.0], wC = [0.0, 0.0])
+        C = [10.0, 0.0], dC = [0.0, 0.0], gammaC = [0.0, 0.0], advC = [0.0, 0.0], wC = [
+            0.0, 0.0])
     out = run_model(x)
-    @test keys(out)[end-1:end] == (:A, :B) && out.B[end] > 0
+    @test keys(out)[(end - 1):end] == (:A, :B) && out.B[end] > 0
     @test isnan(out.phi[end]) && out.A[end] + out.B[end] ≈ 10
-    @test_throws ArgumentError ModelInput(; species = [:A, :B], reactions = rx, sw_chem = true)   # default C has 22 values
+    @test_throws ArgumentError ModelInput(;
+        species = [:A, :B], reactions = rx, sw_chem = true)   # default C has 22 values
     s = CLASSmodel.init_model(x)
-    @inferred CLASSmodel.run_loop(s, CLASSmodel.empty_output(Float64, 3, x.species), 3, nothing, 100)
+    @inferred CLASSmodel.run_loop(
+        s, CLASSmodel.empty_output(Float64, 3, x.species), 3, nothing, 100)
 end

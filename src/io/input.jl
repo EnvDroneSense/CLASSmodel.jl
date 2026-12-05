@@ -6,7 +6,7 @@
 The 22 default chemical species, the default of the `ModelInput` field `species`. The vectors
 `C`, `dC`, `gammaC`, `advC` and `wC` and the species columns of the output follow this order.
 """
-const SPECIES =(:Inert, :O3, :O1D, :NO, :NO2, :CH4, :CH2O, :CH3O2, :MVK, :ISO, :RO2, :OH,
+const SPECIES = (:Inert, :O3, :O1D, :NO, :NO2, :CH4, :CH2O, :CH3O2, :MVK, :ISO, :RO2, :OH,
     :HO2, :CO, :H2O, :Product, :O2, :N2, :HNO3, :H2O2, :NO3, :N2O5)
 const NSPECIES = length(SPECIES)
 # default mixing ratios [ppb] and surface fluxes [ppb m s-1]
@@ -245,7 +245,8 @@ Base.@kwdef struct ModelInput{T <: Real}
     dz_h::T = 150               # transition layer thickness [m]
 
     function ModelInput{T}(args...) where {T <: Real}
-        input = new{T}(map((F, v) -> fieldvalue(T, F, v), fieldtypes(ModelInput{T}), args)...)
+        input = new{T}(map(
+            (F, v) -> fieldvalue(T, F, v), fieldtypes(ModelInput{T}), args)...)
         validate(input)
         return input
     end
@@ -269,7 +270,8 @@ function validate(x::ModelInput)
 
     foreach(name -> check_finite(name, getfield(x, name)), fieldnames(typeof(x)))
     check(all(>=(0), x.C), :C, ">= 0")
-    for (name, v) in ((:C, x.C), (:dC, x.dC), (:gammaC, x.gammaC), (:advC, x.advC), (:wC, x.wC))
+    for (name, v) in (
+        (:C, x.C), (:dC, x.dC), (:gammaC, x.gammaC), (:advC, x.advC), (:wC, x.wC))
         length(v) == length(x.species) ||
             throw(ArgumentError("$name needs one value for each species"))
     end
@@ -287,8 +289,9 @@ function validate(x::ModelInput)
     x.ls_type in (:js, :ags) ||
         throw(ArgumentError("ls_type must be :js or :ags, got :$(x.ls_type)"))
     x.c3c4 in (:c3, :c4) || throw(ArgumentError("c3c4 must be :c3 or :c4, got :$(x.c3c4)"))
-    x.sw_ls && (x.wtheta isa FluxShape || x.wq isa FluxShape) && throw(ArgumentError(
-        "with sw_ls the land surface sets the fluxes: wtheta and wq must be numbers"))
+    x.sw_ls && (x.wtheta isa FluxShape || x.wq isa FluxShape) &&
+        throw(ArgumentError(
+            "with sw_ls the land surface sets the fluxes: wtheta and wq must be numbers"))
     if x.sw_ls && !x.sw_sea
         foreach(positive, (:LAI, :Wmax, :wg))
         0 < x.w2 < x.wsat || throw(ArgumentError("need 0 < w2 < wsat"))

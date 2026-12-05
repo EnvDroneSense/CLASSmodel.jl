@@ -11,7 +11,8 @@ const SOILS = (
 
 # The trees have no plant type: they have no A-Gs parameters in the model GUI.
 const SURFACES = (
-    short_grass = (LAI = 2.0, gD = 0.0, rsmin = 110.0, alpha = 0.25, cveg = 0.85, Lambda = 5.9,
+    short_grass = (
+        LAI = 2.0, gD = 0.0, rsmin = 110.0, alpha = 0.25, cveg = 0.85, Lambda = 5.9,
         z0m = 0.02, z0h = 0.002, c3c4 = :c3),
     maize = (LAI = 3.0, gD = 0.0, rsmin = 180.0, alpha = 0.2, cveg = 0.9, Lambda = 10.0,
         z0m = 0.15, z0h = 0.015, c3c4 = :c4),

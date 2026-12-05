@@ -75,7 +75,8 @@ struct Deposition{T <: Real} <: FluxShape
 end
 
 for S in (:Sine, :Cosine, :Block)
-    @eval $S(amplitude; period = 43200, start = 0) = $S(promote(float(amplitude), period, start)...)
+    @eval $S(amplitude; period = 43200, start = 0) = $S(promote(
+        float(amplitude), period, start)...)
 end
 function Table(values; interval = 3600)
     interval > 0 || throw(ArgumentError("Table needs interval > 0"))
@@ -83,10 +84,14 @@ function Table(values; interval = 3600)
 end
 
 # Throw if a number inside a field of an input is not finite (a Bool and other types pass).
-check_finite(name, v::Real) = v isa Bool || isfinite(v) ||
-    throw(ArgumentError("$name must be finite, got $v"))
+function check_finite(name, v::Real)
+    v isa Bool || isfinite(v) ||
+        throw(ArgumentError("$name must be finite, got $v"))
+end
 check_finite(name, v::Union{Tuple, AbstractVector}) = foreach(w -> check_finite(name, w), v)
-check_finite(name, v::FluxShape) = foreach(n -> check_finite(name, getfield(v, n)), fieldnames(typeof(v)))
+function check_finite(name, v::FluxShape)
+    foreach(n -> check_finite(name, getfield(v, n)), fieldnames(typeof(v)))
+end
 check_finite(name, v) = nothing
 
 # The value of a flux or lapse-rate field of an input with number type `T`: a number becomes a `T`.
@@ -131,6 +136,7 @@ function flux(f::Table, x, t, c)
     return f.values[i] + p * (f.values[i + 1] - f.values[i])
 end
 function flux(f::Sun, x, t, c)
-    return f.amplitude * max(solar_elevation(x, utc_seconds(x, t)), 0) / solar_elevation_max(x)
+    return f.amplitude * max(solar_elevation(x, utc_seconds(x, t)), 0) /
+           solar_elevation_max(x)
 end
 flux(f::Deposition, x, t, c) = -f.vd * c

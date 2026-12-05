@@ -34,7 +34,8 @@ const FORMS = (:photolysis, :constant, :arrhenius, :falloff, :decomposition, :ho
 
 # Throw an ArgumentError for a reaction that the scheme cannot build or evaluate.
 function check_reaction(rx::Reaction, species)
-    rx.form in FORMS || throw(ArgumentError("reaction $(rx.name): form must be one of $FORMS"))
+    rx.form in FORMS ||
+        throw(ArgumentError("reaction $(rx.name): form must be one of $FORMS"))
     length(rx.inputs) <= 2 ||
         throw(ArgumentError("reaction $(rx.name) has more than two input species"))
     for (n, _) in Iterators.flatten((rx.inputs, rx.outputs))
@@ -156,7 +157,9 @@ function ChemistryScheme{T}(species::Vector{Symbol}, reactions::Vector{Reaction}
             push!(terms[index(n)], term(true, r, T(c), inputs))
         end
     end
-    solved = [i for i in eachindex(species) if !isempty(terms[i]) && !(species[i] in NOT_SOLVED)]
+    solved = [i
+              for i in eachindex(species)
+              if !isempty(terms[i]) && !(species[i] in NOT_SOLVED)]
     return ChemistryScheme{T}(species, reactions, terms, solved)
 end
 

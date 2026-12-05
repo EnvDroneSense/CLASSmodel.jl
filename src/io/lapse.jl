@@ -12,7 +12,8 @@ struct Segments{T <: Real}
     z::Vector{T}
     gamma::Vector{T}
     function Segments{T}(z, gamma) where {T}
-        issorted(z) && length(gamma) == length(z) + 1 && all(isfinite, z) && all(isfinite, gamma) ||
+        issorted(z) && length(gamma) == length(z) + 1 && all(isfinite, z) &&
+            all(isfinite, gamma) ||
             throw(ArgumentError("Segments needs finite, ascending z and one more gamma than z"))
         return new{T}(z, gamma)
     end
@@ -31,5 +32,6 @@ lapse(g::Segments, h) = g.gamma[searchsortedlast(g.z, h) + 1]
 rise(g::Real, h, ztop) = g * (ztop - h)
 function rise(g::Segments, h, ztop)
     edges = [h; filter(z -> h < z < ztop, g.z); ztop]
-    return sum(lapse(g, edges[i]) * (edges[i + 1] - edges[i]) for i in 1:(length(edges) - 1))
+    return sum(lapse(g, edges[i]) * (edges[i + 1] - edges[i])
+    for i in 1:(length(edges) - 1))
 end
