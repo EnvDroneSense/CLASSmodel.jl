@@ -34,7 +34,7 @@ end
         @test all(isfinite, out.ra) && all(isfinite, out.H) && all(isfinite, out.LE)
     end
     # outside 273-323 K the stomata close: rs is positive
-    @test all(>(0), run_model(ModelInput(; land..., theta = 272)).rs)
+    @test all(>(0), run_model(ModelInput(; land..., theta = 272, q = 0.003)).rs)
     # humid air over a cold surface (dew): A-Gs gives a positive rs, also in the initial state
     dew = ModelInput(; land..., ls_type = :ags, theta = 295, q = 0.016, Ts = 278)
     @test CLASSmodel.init_model(dew).land_surface.rs > 0

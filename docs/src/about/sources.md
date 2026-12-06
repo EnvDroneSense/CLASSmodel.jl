@@ -126,7 +126,7 @@ from earlier runs.
    differ by up to 100 % between CLASSmodel.jl and modelgui. The LCL height differs by 1.4 %.
 2. **Chemistry coefficients.** CLASSmodel.jl follows the 28 reactions of modelgui. The
    photolysis rate r01 differs from MXLCH. The rate coefficients of the other reactions were not
-   compared with MXLCH here. No version has a common reference value.
+   compared with MXLCH here.
 3. **Land surface at step 1.** `ustar` differs by 18 % and `H` by 13 to 15 % between
    CLASSmodel.jl and modelgui. The cause is not analysed. A-Gs uses `w2` for the water stress
    (modelgui uses `wg`) and has the extra input `c_beta`.

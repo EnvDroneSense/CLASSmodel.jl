@@ -92,6 +92,10 @@ function ags!(s::ModelState)
 
     # upscaling from leaf to canopy: net CO2 uptake and canopy conductance
     y = alphac * p.Kx * PAR / (Am + Rdark)
+    # alphac and Am share their sign unless the CO2 is below -2 CO2comp, a negative concentration
+    y < 0 && throw(DomainError(ml.CO2,
+        "A-Gs: the CO2 of the mixed layer is $(ml.CO2) ppm, a negative concentration " *
+        "below -2 times the compensation point, so the canopy integral has no value"))
     An = (Am + Rdark) * (1 - 1 / (p.Kx * x.LAI) * (E1(y * exp(-p.Kx * x.LAI)) - E1(y)))
     a1 = 1 / (1 - p.f0)
     Dstar = D0 / (a1 * (p.f0 - fmin))

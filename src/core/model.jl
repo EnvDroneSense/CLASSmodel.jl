@@ -59,8 +59,9 @@ and return the time series (see [`ModelOutput`](@ref)). Each row holds the state
 time step is integrated; row 1 is stored after a second compute at `t = 0`, so `ra` and `L`
 differ from the `init_model` state when `sw_sl` is on. `constants` and `plant` go to
 [`init_model`](@ref). It throws a `DomainError` when the mixed layer becomes thinner than 10 m,
-or with `ls_type = :ags` when the vapor pressure deficit is above `f0 / ad` (C3 12.7 kPa,
-C4 5.7 kPa).
+when the mixed-layer temperature is not above 0 K (an unstable run), or with
+`ls_type = :ags` when the vapor pressure deficit is above `f0 / ad` (C3 12.7 kPa, C4 5.7 kPa)
+or the CO2 is below -2 times the compensation point.
 
 `progress(i, n, out)` is called after every `progress_every` steps and after the last step
 `n`. The rows after `i` of `out` are still zero. If it returns `false`, the run stops and the

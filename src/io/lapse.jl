@@ -12,13 +12,19 @@ struct Segments{T <: Real}
     z::Vector{T}
     gamma::Vector{T}
     function Segments{T}(z, gamma) where {T}
-        issorted(z) && length(gamma) == length(z) + 1 && all(isfinite, z) &&
-            all(isfinite, gamma) ||
-            throw(ArgumentError("Segments needs finite, ascending z and one more gamma than z"))
+        check_segments("Segments", z, gamma)
         return new{T}(collect(T, z), collect(T, gamma))
     end
 end
 Segments(z, gamma) = Segments{Float64}(z, gamma)
+
+# Throw unless `z` is finite and ascending and `gamma` is finite with one more entry.
+function check_segments(name, z, gamma)
+    issorted(z) && length(gamma) == length(z) + 1 && all(isfinite, z) &&
+        all(isfinite, gamma) ||
+        throw(ArgumentError("$name needs finite, ascending z and one more gamma than z"))
+    return nothing
+end
 
 # The lapse rates of a number or of `Segments`, as a collection.
 lapse_values(g::Real) = (g,)

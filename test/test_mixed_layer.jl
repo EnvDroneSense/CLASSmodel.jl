@@ -30,7 +30,7 @@ using CLASSmodel: qsat
     @test out.q[1] / qsat(T_lcl, 101300 - 1.2 * 9.81 * out.lcl[1])≈1 atol=2e-4
     # a layer that stays far below saturation does not converge, and says so
     x = ModelInput(; runtime = 60, h = 3000, q = 0.0001, theta = 300)
-    out = @test_logs (:warn, r"LCL calculation not converged") match_mode=:any run_model(x)
+    out = @test_logs (:warn, r"LCL iteration did not converge") match_mode=:any run_model(x)
     @test isnan(out.lcl[1])
 end
 

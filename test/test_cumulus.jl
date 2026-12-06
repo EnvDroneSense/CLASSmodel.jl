@@ -45,7 +45,6 @@ end
     # the cloud flux has no variance below zero: no NaN when the jump or the flux changes sign
     out = run_model(ModelInput(; runtime = 43200, sw_cu = true, gammaq = 5e-6, wq = 0))
     @test all(isfinite, out.h) && all(isfinite, out.wqM)
-    # a saturated top: the cloud mass flux empties the layer, which is an error
-    @test_throws DomainError run_model(ModelInput(;
-        runtime = 43200, sw_cu = true, q = 0.012))
+    # a layer that shrinks below 10 m is an error
+    @test_throws DomainError run_model(ModelInput(; runtime = 43200, divU = 5e-3))
 end

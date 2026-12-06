@@ -13,6 +13,9 @@ using CLASSmodel: E1
     ags(; kw...) = run_model(ModelInput(;
         runtime = 600, sw_rad = true, sw_sl = true, sw_ls = true, ls_type = :ags, kw...))
 
+    # a negative CO2 below -2 times the compensation point has no canopy integral
+    @test_throws DomainError ags(CO2 = -1000)
+
     # by day the canopy takes up CO2 and the soil releases it, for both plant types
     out, c4 = ags(), ags(c3c4 = :c4)
     @test all(out.wCO2A .< 0) && all(out.wCO2R .> 0)

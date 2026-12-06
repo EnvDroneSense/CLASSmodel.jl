@@ -24,8 +24,18 @@ function prescribed_fluxes!(s::ModelState)
     return s
 end
 
-# The field is a Union, so the assertion gives the compiler the type of the result.
-typed_flux(f, x::ModelInput{T}, t, c) where {T} = flux(f, x, t, c)::T
+# The field is a Union with an abstract shape: a check of each shape of the package avoids the
+# runtime dispatch (and its allocation); a shape of the user takes the last line.
+@inline function typed_flux(f, x::ModelInput{T}, t, c) where {T}
+    f isa T && return f
+    f isa Sine{T} && return flux(f, x, t, c)::T
+    f isa Cosine{T} && return flux(f, x, t, c)::T
+    f isa Block{T} && return flux(f, x, t, c)::T
+    f isa Interpolated{T} && return flux(f, x, t, c)::T
+    f isa Sun{T} && return flux(f, x, t, c)::T
+    f isa Deposition{T} && return flux(f, x, t, c)::T
+    return flux(f, x, t, c)::T
+end
 
 "A-Gs sets the CO2 flux of the land surface."
 ags_active(x::ModelInput) = x.sw_ls && !x.sw_sea && x.ls_type === :ags
@@ -67,9 +77,10 @@ function statistics!(s::ModelState)
         RHlcl = ml.q / qsat(T_lcl, p_lcl)
         it += 1
     end
-    # for air too dry to saturate the iteration diverges: no level
+    # air too dry to saturate, or a saturated start, does not converge: no level
     converged = 0.9999 < RHlcl < 1.0001
-    converged || @warn "LCL calculation not converged: lcl is NaN" RHlcl lcl maxlog=1
+    converged ||
+        @warn "LCL iteration did not converge (air too dry or saturated): lcl is NaN" RHlcl lcl maxlog=1
     ml.lcl = converged ? lcl : oftype(lcl, NaN)
     return s
 end
@@ -165,9 +176,10 @@ function mixed_layer!(s::ModelState)
         w.dvtend = lapse(x.gammav, ml.h) * wrel_ft - w.vtend
     end
 
-    # dz_h relaxes to lcl - h with a 2 h time scale when clouds exist or lcl - h < 300 m
-    cu.dztend = cu.ac > 0 || ml.lcl - ml.h < 300 ? ((ml.lcl - ml.h) - cu.dz_h) / 7200 :
-                zero(cu.dztend)
+    # dz_h relaxes to lcl - h with a 2 h time scale when clouds exist or lcl - h < 300 m;
+    # without an lcl (NaN) it stays as it is
+    cu.dztend = isfinite(ml.lcl) && (cu.ac > 0 || ml.lcl - ml.h < 300) ?
+                ((ml.lcl - ml.h) - cu.dz_h) / 7200 : zero(cu.dztend)
     return s
 end
 
@@ -181,6 +193,9 @@ function integrate_mixed_layer!(s::ModelState)
         "the mixed layer is thinner than $H_MIN m at t = $(s.t * dt) s: it shrinks " *
         "through subsidence or a cloud mass flux that exceeds the entrainment"))
     ml.theta += dt * ml.thetatend
+    ml.theta > 0 || throw(DomainError(ml.theta,
+        "the mixed-layer temperature is not above 0 K at t = $(s.t * dt) s: the run is " *
+        "unstable, for example a time step that is too large for the surface heat flux"))
     ml.dtheta += dt * ml.dthetatend
     ml.q += dt * ml.qtend
     ml.dq += dt * ml.dqtend
