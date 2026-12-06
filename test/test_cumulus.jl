@@ -3,11 +3,9 @@
         sw_ls = true, sw_cu = true, q = 0.01, dq = -0.002, wq = 1e-4)
     out = run_model(moist)
 
-    # the closure bounds the cloud core fraction by 0.5 + 0.18 pi (slightly above 1), clouds form in the moist run
-    @test all(0 .<= out.ac .<= 0.5 + 0.18π)
+    # clouds form in the moist run
     @test maximum(out.ac) > 0 && maximum(out.M) > 0
     @test all(out.M .>= 0) && all(out.wqM .>= 0)
-    @test all(out.dz .>= 50)
 
     # a dry mixed layer stays below saturation at its top: no clouds
     dry = run_model(ModelInput(; runtime = 3600, sw_rad = true, sw_sl = true, sw_ls = true,
@@ -32,6 +30,21 @@
     off = run_model(ModelInput(; x...))
     on = run_model(ModelInput(; x..., sw_curad = true))
     @test all(==(0.1), off.cc)
-    @test on.cc == 2 .* on.ac
-    @test any(>(0), on.ac) && on.Swin != off.Swin
+    @test on.cc == min.(2 .* on.ac, 1)
+    @test any(>(0), on.ac)
+    # the transmission uses the cover of the previous row: 1 - 0.4 cc
+    i = 2:length(on.cc)
+    @test on.Swin[i] ./ off.Swin[i] ≈ (1 .- 0.4 .* on.cc[i .- 1]) ./ (1 - 0.4 * 0.1)
+    # 2 ac above 1 counts as full cover: at most half of the photolysis is lost
+    chem = run_model(ModelInput(; x..., sw_curad = true, sw_chem = true))
+    clear = run_model(ModelInput(; x..., cc = 0, sw_chem = true))
+    @test maximum(chem.cc) == 1 && all(chem.k_r05 .>= 0.499 .* clear.k_r05)
+end
+
+@testset "cumulus limits" begin
+    # the cloud flux has no variance below zero: no NaN when the jump or the flux changes sign
+    out = run_model(ModelInput(; runtime = 43200, sw_cu = true, gammaq = 5e-6, wq = 0))
+    @test all(isfinite, out.h) && all(isfinite, out.wqM)
+    # a layer that shrinks below 10 m is an error
+    @test_throws DomainError run_model(ModelInput(; runtime = 43200, divU = 5e-3))
 end

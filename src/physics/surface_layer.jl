@@ -29,16 +29,16 @@ function ribfun(L, zsl, z0m, z0h)
     return zsl / L * profile(psih, zsl, z0h, L) / profile(psim, zsl, z0m, L)^2
 end
 
-# Wind speed with the convective velocity scale.
-effective_wind(s::ModelState) = sqrt(s.wind.u^2 + s.wind.v^2 + s.mixed_layer.wstar^2)
+# Wind speed with the convective velocity scale, at least 0.01 m s-1.
+function effective_wind(s::ModelState)
+    max(0.01, sqrt(s.wind.u^2 + s.wind.v^2 + s.mixed_layer.wstar^2))
+end
 
 """
     ribtol(Rib, zsl, z0m, z0h)
 
-Obukhov length [m] for the bulk Richardson number `Rib` at height `zsl`, found by Newton
-iteration (central difference for the derivative) from `L = ±1`. The iteration stops when
-`L` changes by less than 1 mm, when `|L|` exceeds 1e15 (neutral), or after 100 iterations
-(with a warning).
+Obukhov length [m] for the bulk Richardson number `Rib` at height `zsl`, by Newton iteration
+from `L = 1` or `L = -1` (the sign of `Rib`). It stops at a 1 mm change, `|L| > 1e15` (neutral) or 100 iterations (warns).
 """
 function ribtol(Rib, zsl, z0m, z0h)
     L, L0 = Rib > 0 ? (one(Rib), 2 * one(Rib)) : (-one(Rib), -2 * one(Rib))
@@ -46,7 +46,7 @@ function ribtol(Rib, zsl, z0m, z0h)
     it = 0
     while abs(L - L0) > 0.001
         if it == itmax
-            @warn "Obukhov length not converged" Rib L
+            @warn "Obukhov length not converged" Rib L maxlog=1
             break
         end
         it += 1
@@ -66,14 +66,18 @@ end
     surface_layer!(s::ModelState)
 
 Surface values, bulk Richardson number, Obukhov length, drag coefficients, friction
-velocity, momentum fluxes and the 2 m diagnostics. The surface values use the drag
-coefficient and the surface resistance of the previous call.
+velocity, momentum fluxes and the 2 m diagnostics (`NaN` for a roughness length of 2 m or
+more). The surface values use the drag coefficient and the surface resistance of the previous
+call.
 """
 function surface_layer!(s::ModelState)
     x, c, ml, wind, sl = s.input, s.constants, s.mixed_layer, s.wind, s.surface_layer
 
-    ueff = max(0.01, effective_wind(s))
+    ueff = effective_wind(s)
     sl.thetasurf = ml.theta + ml.wtheta / (sl.Cs * ueff)
+    # a prescribed flux that the layer cannot carry; with sw_ls the land sets the flux
+    !x.sw_ls && abs(sl.thetasurf - ml.theta) > 20 &&
+        @warn "wtheta = $(ml.wtheta) gives thetasurf more than 20 K from theta" maxlog=1
     qsatsurf = qsat(sl.thetasurf, x.Ps)
     cq = (1 + sl.Cs * ueff * s.land_surface.rs)^-1
     sl.qsurf = (1 - cq) * ml.q + cq * qsatsurf
@@ -92,9 +96,9 @@ function surface_layer!(s::ModelState)
     sl.uw = -sl.Cm * ueff * wind.u
     sl.vw = -sl.Cm * ueff * wind.v
 
-    # 2 m diagnostics
-    fh2 = profile(psih, 2, x.z0h, sl.L)
-    fm2 = profile(psim, 2, x.z0m, sl.L)
+    # no 2 m values inside the roughness
+    fh2 = x.z0h < 2 ? profile(psih, 2, x.z0h, sl.L) : oftype(sl.L, NaN)
+    fm2 = x.z0m < 2 ? profile(psim, 2, x.z0m, sl.L) : oftype(sl.L, NaN)
     sl.T2m = sl.thetasurf - ml.wtheta / sl.ustar / c.k * fh2
     sl.q2m = sl.qsurf - ml.wq / sl.ustar / c.k * fh2
     sl.u2m = -sl.uw / sl.ustar / c.k * fm2
