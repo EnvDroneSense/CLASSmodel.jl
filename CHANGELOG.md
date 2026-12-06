@@ -44,7 +44,14 @@ Version 0.3.0 was never tagged or registered: its changes (below) ship with 1.0.
   coefficients of at least 1, `A >= 0`, and `B > 0` for `:power`.
 - `Sine`, `Cosine` and `Block` need `period > 0`, `Interpolated` needs a value and `interval > 0`,
   and `Deposition` needs `vd >= 0` and is not accepted for `wtheta` and `wq`.
-- `run_model` needs `progress_every > 0`, and `init_model` checks the input again.
+- `run_model` needs `progress_every > 0`, and `init_model` checks the input again, also the
+  `Segments` of the lapse rates, whose vectors can be changed after construction.
+- `ModelInput` rejects a `q` above the saturation value at `theta` and `Ps`. A value of the wrong
+  type, such as `sw_ml = 2`, is an `ArgumentError` that names the field, not an `InexactError`.
+- `run_model` throws a `DomainError` when the mixed-layer temperature is not above 0 K (a
+  blown-up run, for example `dt` too large for the surface heat flux), and when the CO2 of the
+  mixed layer is below -2 times the compensation point with A-Gs. Before, the run ended in a bare
+  `DomainError` from a power or from `E1`, or gave `NaN`.
 - `ModelInput` rejects a species with `C + dC < 0`.
 - `run_model` throws a `DomainError` when the mixed layer becomes thinner than 10 m, for example
   through subsidence at night or the cloud mass flux of a saturated top. Before, `h` went below
@@ -120,6 +127,12 @@ Renames of this version (old name to new name):
 
 ### Fixes
 
+- With `sw_cu`, a mixed layer with no lifting condensation level (`lcl` is `NaN`) and a cloud
+  fraction above 0 no longer writes `NaN` into the state: the transition layer thickness stays as
+  it is.
+- `step!` allocated 48 bytes for each flux shape in `wtheta`, `wq`, `wCO2` and `wC`: it allocates
+  0 bytes with every shape.
+- The `Deposition` error for `wtheta` and `wq` names the field.
 - Each `ModelInput` holds its own copy of `species`, `reactions`, `Segments` and `Interpolated`
   values: a change of one input no longer changes the default reactions of later inputs.
 - `mixed_layer_profile` has a corner at each height of `Segments` in `gammatheta` and `gammaq`.

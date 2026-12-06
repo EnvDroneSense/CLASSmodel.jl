@@ -68,6 +68,16 @@ using CLASSmodel: esat, desat, init_model, step!
         @test s.t == 3 && s.mixed_layer.h ≈ run_model(y).h[4]
     end
 
+    @testset "step! does not allocate" begin
+        # a flux shape, Segments, wind and clouds: the abstract field type must not box the call
+        x = ModelInput(; runtime = 3600, sw_sl = true, sw_rad = true, sw_wind = true,
+            sw_cu = true, wtheta = Sine(0.1), wq = Block(1e-5), wCO2 = Deposition(0.001),
+            gammatheta = Segments([1000.0], [0.006, 0.003]))
+        s = CLASSmodel.init_model(x)
+        CLASSmodel.step!(s)
+        @test (@allocated CLASSmodel.step!(s)) == 0
+    end
+
     @testset "every output is written" begin
         # a column the run loop forgets to write would stay at zero
         out = run_model(ModelInput(;

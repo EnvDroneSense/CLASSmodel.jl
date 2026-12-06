@@ -63,6 +63,8 @@
             (; dtheta = 0),   # the entrainment divides by the jump
             (; dtheta = 0, beta = 0, dq = 0, gammatheta = 0),   # no inversion needs a lapse rate
             (; sw_sl = true, z0m = 50), (; sw_curad = true), (; wtheta = Deposition(0.01)),
+            (; wq = Deposition(0.01)), (; sw_ml = 2), (; ls_type = "js"),
+            (; q = 0.05),   # above the saturation value at the surface
             (; sw_ls = true, wtheta = Sine(0.1)),   # the land surface sets the fluxes
             (; sw_ls = true, LAI = 0), (; sw_ls = true, wfc = 0.1, wwilt = 0.2),
             (; sw_ls = true, ls_type = :ags),   # A-Gs needs radiation
@@ -81,6 +83,10 @@
             @test_throws ArgumentError ModelInput(; kw...)
         end
         @test ModelInput(; LAI = 0) isa ModelInput   # land surface checks need sw_ls
+        # the vectors of a Segments can be changed after construction
+        x = ModelInput(; gammatheta = Segments([1000.0], [0.006, 0.003]))
+        x.gammatheta.gamma[1] = NaN
+        @test_throws ArgumentError CLASSmodel.init_model(x)
         for shape in (() -> Sine(1; period = 0), () -> Interpolated(Float64[]),
             () -> Deposition(-0.01), () -> Segments([2.0, 1.0], [1.0, 2.0, 3.0]))
             @test_throws ArgumentError shape()

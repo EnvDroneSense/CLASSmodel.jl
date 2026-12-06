@@ -123,6 +123,16 @@ function AGsParameters{T}(plant::Symbol; kwargs...) where {T}
     return AGsParameters{T}(; c3c4 = plant, values..., kwargs...)
 end
 
+# A value that does not fit its field is an ArgumentError that names the field.
+function typed_field(name, F, v)
+    try
+        return convert(F, v)
+    catch e
+        e isa Union{InexactError, MethodError} || rethrow()
+        throw(ArgumentError("$name must be a $F, got $(repr(v))"))
+    end
+end
+
 """
     ModelInput{T}(; kwargs...)
     ModelInput(; kwargs...)    # T = Float64
@@ -277,7 +287,8 @@ Base.@kwdef struct ModelInput{T <: Real}
 
     function ModelInput{T}(args...) where {T <: Real}
         input = new{T}(map(
-            (F, v) -> fieldvalue(T, F, v), fieldtypes(ModelInput{T}), args)...)
+            typed_field, fieldnames(ModelInput{T}), fieldtypes(ModelInput{T}),
+            map((F, v) -> fieldvalue(T, F, v), fieldtypes(ModelInput{T}), args))...)
         validate(input)
         return input
     end
@@ -309,8 +320,15 @@ function validate(x::ModelInput)
 
     # values
     foreach(n -> check_finite(n, getfield(x, n)), fieldnames(typeof(x)))
+    # the vectors of a Segments can be changed after construction
+    for n in (:gammatheta, :gammaq, :gammaCO2, :gammau, :gammav)
+        g = getfield(x, n)
+        g isa Segments && check_segments(n, g.z, g.gamma)
+    end
     positive(:runtime, :dt, :h, :Ps, :P_ref, :Tcbl_ref, :Tft_ref, :z0m, :z0h, :theta)
     nonnegative(:qcbl_ref, :qft_ref, :q, :beta, :ustar)
+    check(x.q <= qsat(x.theta, x.Ps), :q,
+        "at most the saturation value $(qsat(x.theta, x.Ps)) at theta and Ps")
     fraction(:cc, :cveg, :c_beta, :alpha)
     check(0 <= x.tod_ref <= 24, :tod_ref, "in [0, 24]")
     check(-90 <= x.lat <= 90, :lat, "in [-90, 90]")
@@ -342,8 +360,10 @@ function validate(x::ModelInput)
     end
     x.sw_ls && (x.wtheta isa FluxShape || x.wq isa FluxShape) &&
         fail("with sw_ls the land surface sets the fluxes: wtheta and wq must be numbers")
-    (x.wtheta isa Deposition || x.wq isa Deposition) &&
-        fail("Deposition is not a flux of heat or moisture")
+    for n in (:wtheta, :wq)
+        getfield(x, n) isa Deposition &&
+            fail("$n must not be a Deposition (a flux of a species)")
+    end
     x.sw_curad && !(x.sw_cu && x.sw_rad) && fail("sw_curad needs sw_cu and sw_rad")
     x.sw_cu && positive(:dz_h)
     if x.sw_ls && !x.sw_sea

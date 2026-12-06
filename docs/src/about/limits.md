@@ -8,6 +8,10 @@ change would alter normal results.
 - Without `sw_ls`, `qsurf` is almost equal to `q`: it follows the surface resistance `rs` (1e6 s m-1), not the moisture flux `wq`.
 - With `sw_ls`, `wthetav`, `wstar`, the entrainment and the cumulus use the surface flux of the previous step.
 - When `dthetav` is negative, the entrainment `we` is set to 0 and the layer stops growing. A `dthetav` of exactly 0 gives an infinite `we`, so `h` becomes `Inf`.
+- The cloud fraction `ac` of the cumulus closure reaches 1.07 for a saturated mixed-layer top, as in modelpy and the C++ model. It is not capped at 1.
+- A start with `q` above the saturation value at `h` (relative humidity above 1) and `sw_cu` gives a mass flux `M` of about 1 m s-1 in the first steps. The layer shrinks and `q` can become negative.
+- A lapse rate keeps its sign at all heights. In a deep layer, `q + dq + gammaq (h - h0)` and the same sum for the species can become negative. The model does not clip `q`; the chemistry clips a negative species to zero.
+- A run that becomes unstable ends with a `DomainError` (temperature not above 0 K, layer thinner than 10 m, or CO2 below -2 times the compensation point with A-Gs). Typical causes: `dt` too large for the surface heat flux, a surface layer with `u` above 30 m s-1 and `z0m` of 1 m or more (`ustar` grows, `ra` goes to 0), or a negative `dthetav` that grows.
 - With `dFz != 0` and a very small `dtheta`, the growth `wf` has no limit: `h` can jump in one step.
 - Encroachment ignores `gammaq`. With `wq != 0`, `dtheta` and `dq` can leave zero: they cancel in `dthetav`.
 - `lon` is positive east. The default -4.93 is west of Greenwich, so solar noon is at 12.33 h UTC.
