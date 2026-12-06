@@ -42,6 +42,10 @@ An entry outside "Changes to model results" leaves results unchanged.
 - `Sine`, `Cosine` and `Block` need `period > 0`, `Interpolated` needs a value and `interval > 0`,
   and `Deposition` needs `vd >= 0` and is not accepted for `wtheta` and `wq`.
 - `run_model` needs `progress_every > 0`, and `init_model` checks the input again.
+- `ModelInput` rejects a species with `C + dC < 0`.
+- The rate constants of `:constant`, `:arrhenius` and `:power` take their units from the order of
+  the reaction, the sum of its input coefficients. A custom scheme that scales `A` to compensate
+  has to drop the factor.
 
 ### Changes to model results
 
@@ -51,6 +55,15 @@ An entry outside "Changes to model results" leaves results unchanged.
   `runtime = 0.3, dt = 0.1`.
 - With `z0h >= 2` the outputs `T2m`, `q2m`, `e2m` and `esat2m` are `NaN`, and with `z0m >= 2` so are
   `u2m` and `v2m` (the tree presets). The 2 m height is not above the roughness length there.
+- Custom reactions of the forms `:constant` and `:arrhenius` with other than two input molecules,
+  and of `:power` with other than three, get rate constants in the right units. The default
+  reactions do not change.
+- The photolysis uses a cloud cover of at most 1. With `sw_curad`, `cc = 2 ac` can exceed 1: this
+  made the photolysis rates smaller than half the clear-sky value, and negative above 2. The
+  radiation and the output `cc` do not change.
+- With `sw_chem_constant = false` a negative humidity (`q + dq`) counts as zero in the chemistry.
+  Before, it gave negative H2O and negative rate constants.
+- Without `sw_chem` the outputs `phi` and `k_r05` are `NaN`. Before, they were 0.
 
 ### Features
 
@@ -70,6 +83,7 @@ An entry outside "Changes to model results" leaves results unchanged.
 - Each `ModelInput` holds its own copy of `species`, `reactions`, `Segments` and `Interpolated`
   values: a change of one input no longer changes the default reactions of later inputs.
 - `mixed_layer_profile` has a corner at each height of `Segments` in `gammatheta` and `gammaq`.
+- The chemistry warns once when transport makes a species negative, which the solver clips to zero.
 
 ### Documentation
 

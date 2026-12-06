@@ -2,14 +2,15 @@
 
 const MW_AIR = 28.97   # molar mass of dry air [g mol-1]
 const MW_H2O = 18.0    # molar mass of water [g mol-1]
+const NEGATIVE_TOL = 1e-9   # a mixing ratio below -NEGATIVE_TOL [ppb] is more than round-off
 # Rate constant of the reaction `name`, or NaN when the scheme does not have it.
 function rate_of(K, scheme::ChemistryScheme, name)
     r = findfirst(rx -> rx.name == name, scheme.reactions)
     return r === nothing ? oftype(zero(eltype(K)), NaN) : K[r]
 end
 
-# Specific humidity [kg kg-1] as a mixing ratio of H2O [ppb].
-h2o_ppb(q) = q * 1e9 * MW_AIR / MW_H2O
+# Specific humidity [kg kg-1] as a mixing ratio of H2O [ppb]. The model can make q + dq negative.
+h2o_ppb(q) = max(q, zero(q)) * 1e9 * MW_AIR / MW_H2O
 
 """
     rate_constants!(K, scheme, p, T, q, coszen, cloud)
@@ -24,12 +25,13 @@ function rate_constants!(K, scheme::ChemistryScheme, p, T, q, coszen, cloud)
     for (r, rx) in enumerate(scheme.reactions)
         A, B, C, D, E, F, G = rx.k
         form = rx.form
+        order = sum(last, rx.inputs; init = 0)
         if form === :photolysis
             K[r] = coszen > 0 ? cloud * (A * exp(B / coszen)) : zero(coszen)
         elseif form === :constant
-            K[r] = A * conv
+            K[r] = A * conv^(order - 1)
         elseif form === :arrhenius
-            K[r] = A * exp(B / T) * conv
+            K[r] = A * exp(B / T) * conv^(order - 1)
         elseif form === :falloff || form === :decomposition
             k1 = A * (T / 300)^B * exp(C / T) * conv * 1e9
             k2 = D * (T / 300)^E * exp(F / T)
@@ -40,7 +42,7 @@ function rate_constants!(K, scheme::ChemistryScheme, p, T, q, coszen, cloud)
             k3 = E * exp(F / T) * conv * q_ppb
             K[r] = (k1 + k2) * (1 + k3)
         else   # :power
-            K[r] = A * (T / B)^C * exp(D / T) * conv^2
+            K[r] = A * (T / B)^C * exp(D / T) * conv^(order - 1)
         end
     end
     return K
@@ -92,11 +94,17 @@ function chemistry!(s::ModelState, dt)
         q_cbl, q_ft = ml.q, ml.q + ml.dq
     end
     scheme = ch.scheme
-    rate_constants!(ch.Kcbl, scheme, p_cbl, T_cbl, q_cbl, sinlea, 1 - 0.5 * s.radiation.cc)
+    cc = min(s.radiation.cc, 1)   # 2 ac of sw_curad can exceed 1
+    rate_constants!(ch.Kcbl, scheme, p_cbl, T_cbl, q_cbl, sinlea, 1 - 0.5 * cc)
     rate_constants!(ch.Kft, scheme, p_ft, T_ft, q_ft, sinlea, one(sinlea))
 
     y = ch.y
     @. ch.fsc = sp.C + sp.dC   # before C changes
+    negative(n) = sp.C[n] < -NEGATIVE_TOL || ch.fsc[n] < -NEGATIVE_TOL
+    if any(negative, scheme.solved)
+        name = scheme.species[scheme.solved[findfirst(negative, scheme.solved)]]
+        @warn "transport made $name negative: the chemistry clips it to zero, which adds mass" maxlog=1
+    end
     solve_chemistry!(y, ch.y0, sp.C, q_cbl, scheme, ch.Kcbl, dt)
     copyto!(sp.C, y)
     K05 = rate_of(ch.Kcbl, scheme, :r05)   # NO2 photolysis

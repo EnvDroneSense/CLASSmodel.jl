@@ -43,11 +43,22 @@
         yield = copy(CLASSmodel.REACTIONS)
         yield[19] = Reaction(r.name, r.form, r.inputs, [:OH => 2.0, :Product => 1.0], r.k)
         @test chem(; iso..., reactions = yield).OH[end] > chem(; iso...).OH[end]
-        # a scheme of one new reaction: O3 decays to a product at the rate A
-        decay = [Reaction(
-            :d1, :constant, [:O3 => 1], [:Product => 1.0], (1e-13, 0, 0, 0, 0, 0, 0))]
-        e = chem(; reactions = decay, sw_ml = false)
-        @test 0 < e.O3[end] < e.O3[1] && all(isnan, e.k_r05)
+        # a first-order reaction: A is the decay rate in s-1, for each form with an order
+        for form in (:constant, :arrhenius, :power)
+            k = (1e-4, form === :power ? 1 : 0, 0, 0, 0, 0, 0)
+            e = chem(; sw_ml = false,
+                reactions = [Reaction(:d1, form, [:O3 => 1], [:Product => 1.0], k)])
+            @test e.O3[end] ≈ e.O3[1] / (1 + 60e-4)^(length(e.O3) - 1)
+        end
+        # transport below zero is clipped with a warning
+        @test_logs (:warn, r"O3 negative") match_mode=:any chem(;
+            runtime = 120, wC = one_species(2, -100.0))
+        # a negative humidity of the free troposphere counts as zero
+        dry = CLASSmodel.init_model(ModelInput(;
+            sw_chem = true, sw_chem_constant = false, q = 0.001, dq = -0.004))
+        @test all(>=(0), dry.chemistry.Kft)
+        @test all(isnan, run(;).phi)   # no chemistry
+        @test_throws ArgumentError ModelInput(; dC = one_species(2, -40.0))
         @test_throws ArgumentError chem(;
             reactions = [Reaction(:bad, :constant,
                 [:NO => 1, :O3 => 1, :OH => 1], [:Product => 1.0], r.k)])

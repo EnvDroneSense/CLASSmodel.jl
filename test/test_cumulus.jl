@@ -33,4 +33,8 @@
     @test all(==(0.1), off.cc)
     @test on.cc == 2 .* on.ac
     @test any(>(0), on.ac) && on.Swin != off.Swin
+    # 2 ac above 1 takes at most half of the photolysis
+    chem = run_model(ModelInput(; x..., sw_curad = true, sw_chem = true))
+    clear = run_model(ModelInput(; x..., cc = 0, sw_chem = true))
+    @test any(>(1), chem.cc) && all(chem.k_r05 .>= 0.499 .* clear.k_r05)
 end

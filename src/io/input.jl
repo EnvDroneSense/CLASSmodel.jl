@@ -277,6 +277,8 @@ function validate(x::ModelInput)
         length(v) == length(x.species) ||
             throw(ArgumentError("$name needs one value for each species"))
     end
+    all(>=(0), map(+, x.C, x.dC)) ||
+        throw(ArgumentError("C + dC, the free troposphere, must be >= 0"))
     foreach(positive,
         (:runtime, :dt, :h, :Ps, :P_ref, :Tcbl_ref, :Tft_ref, :z0m, :z0h, :theta))
     foreach(nonnegative, (:qcbl_ref, :qft_ref, :q, :beta, :ustar))

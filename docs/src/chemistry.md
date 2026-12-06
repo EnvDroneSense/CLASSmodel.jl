@@ -59,7 +59,12 @@ x = ModelInput(; sw_chem = true, reactions)
 
 The output has two extra columns: `phi`, the photostationary state of NO, NO2 and O3, and
 `k_r05`, the NO2 photolysis rate [s-1]. Both find the reactions `:r05` and `:r21` by name. They
-are `NaN` when the scheme does not have them.
+are `NaN` without `sw_chem` and when the scheme does not have them.
+
+`C` and `C + dC` must not be negative. Transport can still make a species negative during a run.
+The solver then clips it to zero, which adds mass, and warns once. With `sw_chem_constant` off, a
+negative humidity counts as zero in the chemistry. The photolysis uses a cloud cover of at most
+1, also when `sw_curad` gives more.
 
 ```@example quickstart
 x = ModelInput(; runtime = 3600, sw_chem = true)

@@ -7,7 +7,8 @@
 One reaction of the chemistry. `inputs` and `outputs` map a species to its coefficient (at
 most two inputs). `k` holds the constants A to G of the rate, which `form` selects. `T` is the
 temperature [K]. A photolysis rate is in s-1. For the other forms `A` is in molecule-based
-units (cm3 molecule-1 s-1 for a two-body reaction), and the model converts the rate to ppb.
+units, and the model converts the rate to ppb. For `:constant`, `:arrhenius` and `:power` the
+order `n` is the sum of the input coefficients and `A` is in (cm3 molecule-1)^(n-1) s-1.
 
 With `sw_chem` the names must be unique, the constants and coefficients finite, the input
 coefficients at least 1, `A >= 0`, and `B > 0` for `:power`.

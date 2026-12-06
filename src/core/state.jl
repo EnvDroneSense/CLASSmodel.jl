@@ -154,7 +154,7 @@ function ChemistryState(x::ModelInput{T}) where {T}
              ChemistryScheme{T}(x.species, Reaction[])
     n, m = length(scheme.reactions), length(x.species)
     return ChemistryState{T}(scheme, zeros(T, n), zeros(T, n),
-        zeros(T, m), zeros(T, m), zeros(T, m), zero(T), zero(T))
+        zeros(T, m), zeros(T, m), zeros(T, m), T(NaN), T(NaN))
 end
 
 """
