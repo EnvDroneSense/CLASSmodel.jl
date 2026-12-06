@@ -15,7 +15,8 @@
     CLASSmodel
 
 CLASS, the Chemistry Land-surface Atmosphere Soil Slab model: a mixed-layer model of the
-convective boundary layer coupled to a land surface.
+convective boundary layer coupled to a land surface. This package combines features of modelpy
+(Python), the C++ GUI model modelgui and MXLCH (Fortran).
 
 ```julia
 using CLASSmodel

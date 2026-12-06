@@ -41,7 +41,7 @@ minimum(out.wCO2A)
 
 With `dtheta = 0`, `beta = 0` and `dq = 0` there is no inversion. The mixed layer then grows into
 the stable air above it, with `we = w'thetav' / (gammatheta h)`. With a constant `gammatheta` the
-height follows `h^2 = h0^2 + 2 wtheta t / gammatheta` when `wq = 0`; with moisture flux
+height follows `h^2 = h0^2 + 2 wtheta t / gammatheta` when `wq = 0`, up to the error of the time step; with a positive moisture flux
 the layer grows faster. `sw_cu` does not allow it.
 
 ```@example quickstart
@@ -59,29 +59,4 @@ the height `h` of the mixed layer.
 ```@example quickstart
 x = ModelInput(; runtime = 3 * 3600, gammatheta = Segments([1500.0], [0.006, 0.002]))
 run_model(x).h[end]
-```
-
-## Surface fluxes that change in time
-
-Without `sw_ls`, `wtheta` and `wq` are prescribed. `wtheta`, `wq`, `wCO2` and each entry of
-`wC` take a number (constant flux) or a [`FluxShape`](@ref). `t` is the time in seconds from
-the start of the run. `period` and `start` are in seconds; the defaults are 43200 and 0. The
-window is `start < t <= start + period`, and a step uses the flux at its end.
-
-| Shape | Flux |
-|:------|:-----|
-| `Sine(a; period, start)` | `a * sin(pi (t - start) / period)` in the window, zero outside |
-| `Cosine(a; period, start)` | `a / 2 * (1 - cos(2 pi (t - start) / period))` in the window, zero outside |
-| `Block(a; period, start)` | `a` in the window, zero outside |
-| `Interpolated(values; interval)` | linear interpolation of `values`, one every `interval` seconds |
-| `Sun(a)` | `a` times the sine of the solar elevation divided by its noon value, zero at night |
-| `Deposition(vd)` | `-vd` times the mixed-layer value, with `vd >= 0` in m s-1 and `vd dt` below `h`; not for `wtheta` and `wq` |
-
-With `sw_ls`, a shape for `wtheta` or `wq` is an error: the land surface gives these fluxes.
-With `ls_type = :ags` on land, A-Gs gives the CO2 flux and `wCO2` must be 0.
-
-```@example quickstart
-x = ModelInput(; wtheta = Sine(0.1; period = 12 * 3600), wq = Sine(0.1e-3; period = 12 * 3600))
-out = run_model(x)
-maximum(out.wtheta)
 ```

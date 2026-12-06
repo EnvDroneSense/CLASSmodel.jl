@@ -35,7 +35,7 @@ Version 0.3.0 was never tagged or registered: its changes (below) ship with 1.0.
 - `PhysicalConstants.Rv` is removed: the model did not use it.
 - `ModelInput` rejects more inputs with an `ArgumentError`: `theta <= 0`, negative `q`, `beta` or
   `ustar`, `alpha` outside [0, 1], `lat` outside [-90, 90]; with `sw_sl`, `z0m` or `z0h` of `0.1 h`
-  or more; on land, `b`, `p`, `CGsat`, `C1sat` or `rsmin` of zero or less, negative `a`, `C2ref`,
+  or more; on land, `LAI`, `Wmax`, `wg`, `b`, `p`, `CGsat`, `C1sat` or `rsmin` of zero or less, negative `a`, `C2ref`,
   `wwilt`, `gD`, `rssoilmin`, `Lambda` or `Wl`, `wsat` outside [0, 1] and `wg > wsat`.
 - `ModelInput` rejects duplicate species and species with the name of an output column.
 - `ModelInput` rejects inputs without effect: a nonzero `wCO2` with `ls_type = :ags` on land, and
@@ -115,7 +115,7 @@ Renames of this version (old name to new name):
 - The unit of `gD` in `input_info` is `hPa-1` (it was `-`).
 - Every entry of `input_info` has the keys `title`, `unit`, `symbol`, `min`, `max` and `options`,
   with `nothing` where one does not apply.
-- The package precompiles a default run and a run with all components (new dependency `PrecompileTools`). The first `run_model` call takes 0.05 s instead of 5 s.
+- The package precompiles a default run and a run with all components (new dependency `PrecompileTools`). The first `run_model` call takes less than 0.1 s instead of about 5 s.
 - A step allocates no memory for the prescribed fluxes: `step!` of a run with all components went from 704 to 0 bytes.
 
 ### Fixes
@@ -139,7 +139,8 @@ Renames of this version (old name to new name):
   special species names. The docstring of `ModelInput` says that `gammaC` and the `adv*` fields
   take numbers only, and that `lon` is positive east.
 - The docstrings of `step!`, `run_model` and `ags!` say which values belong to which time.
-- The chemistry page says that `H2O` follows `q` and how the cloud cover reduces the photolysis.
+- The chemistry page says where `H2O` comes from and how the cloud cover reduces the photolysis.
+- The README and the home page of the docs describe the package as a combination of modelpy, the C++ model modelgui and MXLCH, not as a port of modelpy only.
 - The README gives the minimum Julia version and a "Citing" section; `CITATION.cff` is new.
 
 ### Tools and tests

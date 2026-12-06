@@ -26,7 +26,7 @@ coefficients at least 1, `A >= 0`, and `B > 0` for `:power`.
 | `:ho2` | `(k1 + k2) (1 + k3)`, with `k1 = A exp(B / T) conv`, `k2 = C exp(D / T) conv^2 1e9` and `k3 = E exp(F / T) conv [H2O]`; `[H2O]` is the water in ppb; uses `A` to `F` |
 | `:power` | `A (T / B)^C exp(D / T) conv^(n - 1)`; uses `A` to `D` |
 
-The species `N2`, `O2`, `H2O` and `Product` are never solved. `H2O` is set from `q`, so its input
+The species `N2`, `O2`, `H2O` and `Product` are never solved. `H2O` is set from the humidity of the chemistry (`qcbl_ref` and `qft_ref`, or `q` and `q + dq` without `sw_chem_constant`), so its input
 `C`, `dC` and `wC` have no effect, and `Product` does not collect the products of any reaction.
 `phi` and `k_r05` look for the names `:r05` and `:r21`, and for the species `NO`, `NO2` and `O3`.
 

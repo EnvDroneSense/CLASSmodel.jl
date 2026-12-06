@@ -15,13 +15,21 @@ makedocs(;
     ),
     pages = [
         "Home" => "index.md",
-        "Switches" => "switches.md",
-        "Species and chemistry" => "chemistry.md",
-        "Inputs" => "inputs.md",
-        "Outputs" => "outputs.md",
-        "Running the model" => "running.md",
-        "Known limits" => "limits.md",
-        "API" => "api.md"
+        "Using the model" => [
+            "Running the model" => "using/running.md",
+            "Inputs" => "using/inputs.md",
+            "Outputs" => "using/outputs.md"
+        ],
+        "Model description" => [
+            "Switches" => "model/switches.md",
+            "Flux shapes" => "model/fluxes.md",
+            "Species and chemistry" => "model/chemistry.md"
+        ],
+        "Reference" => ["API" => "reference/api.md"],
+        "About" => [
+            "Known limits" => "about/limits.md",
+            "Source versions" => "about/sources.md"
+        ]
     ]
 )
 

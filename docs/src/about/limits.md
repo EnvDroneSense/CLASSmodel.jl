@@ -5,9 +5,9 @@ change would alter normal results.
 
 ## Mixed layer and surface
 
-- Without `sw_ls`, `qsurf` equals `q`: it follows the surface resistance `rs` (1e6 s m-1), not the moisture flux `wq`.
+- Without `sw_ls`, `qsurf` is almost equal to `q`: it follows the surface resistance `rs` (1e6 s m-1), not the moisture flux `wq`.
 - With `sw_ls`, `wthetav`, `wstar`, the entrainment and the cumulus use the surface flux of the previous step.
-- When `dthetav` is zero or negative, the entrainment `we` is set to 0 and the layer stops growing.
+- When `dthetav` is negative, the entrainment `we` is set to 0 and the layer stops growing. A `dthetav` of exactly 0 gives an infinite `we`, so `h` becomes `Inf`.
 - With `dFz != 0` and a very small `dtheta`, the growth `wf` has no limit: `h` can jump in one step.
 - Encroachment ignores `gammaq`. With `wq != 0`, `dtheta` and `dq` can leave zero: they cancel in `dthetav`.
 - `lon` is positive east. The default -4.93 is west of Greenwich, so solar noon is at 12.33 h UTC.
@@ -23,9 +23,9 @@ change would alter normal results.
 
 ## Chemistry
 
-- The solver makes four Gauss-Seidel passes with no convergence test. Use `dt` of 60 s or less with `sw_chem`: at 600 s the nitrogen balance drifts by 5 % in 3 h.
+- The solver makes four Gauss-Seidel passes with no convergence test. Use `dt` of 60 s or less with `sw_chem`. Example: with `sw_ml = false`, 10 ppb NO and 10 ppb NO2 and the default reactions, the nitrogen balance drifts by 0.015 % in 3 h at 60 s and by 7 % at 600 s.
 - The default reactions are the C++ set. They have no HO2 + O3, r15 gives 1 MVK, r06 gives no CO, and r01 differs from MXLCH.
-- The temperature of the free troposphere is `theta - g / cp h`. It ignores `dtheta` and the pressure at `h`.
+- With `sw_chem_constant` off, the temperature of the free troposphere is `theta - g / cp h`. It ignores `dtheta`.
 - `N2`, `O2`, `H2O` and `Product` are never solved. The input `C`, `dC` and `wC` of `H2O` have no effect.
 - The spin-up step is `dt / 1000`, so row 1 depends on `dt`. With `sw_photo_constant`, a `tod_ref` with the sun below the horizon gives no photolysis all day.
 

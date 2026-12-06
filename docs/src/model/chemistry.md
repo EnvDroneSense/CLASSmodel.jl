@@ -53,17 +53,18 @@ x = ModelInput(; sw_chem = true, reactions)
 
 | Input | Meaning |
 |:------|:--------|
-| `sw_chem_constant` | the rates use the reference state, not the mixed layer (default on) |
-| `sw_photo_constant` | the photolysis uses the sun at the hour `tod_ref` [h UTC] (default on) |
+| `sw_chem_constant` | the rates and `H2O` use the reference state, not the mixed layer (default on) |
+| `sw_photo_constant` | by day, the photolysis uses the sun at the hour `tod_ref` [h UTC]; at night it is zero (default on) |
 | `P_ref`, `Tcbl_ref`, `Tft_ref`, `qcbl_ref`, `qft_ref` | reference pressure, temperature and humidity of the mixed layer and the free troposphere |
 
 The output has two extra columns: `phi`, the photostationary state of NO, NO2 and O3, and
 `k_r05`, the NO2 photolysis rate [s-1]. Both find the reactions `:r05` and `:r21` by name. They
 are `NaN` without `sw_chem` and when the scheme does not have them.
 
-With `sw_chem`, `H2O` is set from `q` in the mixed layer and the free troposphere. Its input
-`C`, `dC` and `wC` are ignored. Clouds reduce the photolysis by the factor `1 - 0.5 cc`. The cloud
-cover `cc` is the input `cc`, or `min(2 ac, 1)` with `sw_curad`. With `sw_cu` and no `sw_curad`
+With `sw_chem`, `H2O` is set from the specific humidity of the chemistry, not from its own input:
+`qcbl_ref` and `qft_ref` with `sw_chem_constant`, else `q` and `q + dq`. Its input `C`, `dC` and
+`wC` are ignored. Clouds reduce the photolysis in the mixed layer by the factor `1 - 0.5 cc`; the
+free troposphere has no reduction. The cloud cover `cc` is the input `cc`, or `min(2 ac, 1)` with `sw_curad`. With `sw_cu` and no `sw_curad`
 the input `cc` is used (the C++ model uses 0).
 
 `C` and `C + dC` must not be negative. Transport can still make a species negative during a run.

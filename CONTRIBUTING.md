@@ -10,7 +10,7 @@ Thank you for your help with CLASSmodel.jl. This note gives the rules for a chan
 | `src/core/` | `ModelState` and the time loop (`init_model`, `step!`, `run_model`) |
 | `src/physics/` | one file for each component: mixed layer, radiation, surface layer, land surface, A-Gs, cumulus, chemistry; also `reactions.jl` (the reaction table) and `thermo.jl` (humidity functions) |
 | `test/` | one test file for each component |
-| `docs/` | the documentation (Documenter.jl), one page for each topic in `docs/src/` |
+| `docs/` | the documentation (Documenter.jl), one page for each topic in `docs/src/`, in the folders `using/`, `model/`, `reference/` and `about/` |
 
 ## Tests
 
@@ -68,7 +68,7 @@ names given at the top of that file. A change that only touches the docs or the 
 3. Add the state it needs to `src/core/state.jl`.
 4. Call the new function from `compute!` or `integrate!` in `src/core/model.jl`.
 5. Add a test file in `test/` and include it in `test/runtests.jl`.
-6. Add the switch to the table in `docs/src/switches.md`.
+6. Add the switch to the table in `docs/src/model/switches.md`.
 
 ## Documentation
 

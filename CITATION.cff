@@ -1,7 +1,7 @@
 cff-version: 1.2.0
 message: "If you use this software, please cite it as below. Please also cite the CLASS book listed under references."
 title: "CLASSmodel.jl"
-abstract: "A Julia implementation of CLASS, the Chemistry Land-surface Atmosphere Soil Slab model: a mixed-layer model of the convective boundary layer coupled to a land surface, with gas-phase chemistry."
+abstract: "A Julia implementation of CLASS, the Chemistry Land-surface Atmosphere Soil Slab model: a mixed-layer model of the convective boundary layer coupled to a land surface, with gas-phase chemistry. It combines features of modelpy (Python), the C++ GUI model modelgui and MXLCH (Fortran)."
 type: software
 authors:
   - family-names: "Struys"
