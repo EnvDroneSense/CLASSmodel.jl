@@ -32,7 +32,10 @@
     on = run_model(ModelInput(; x..., sw_curad = true))
     @test all(==(0.1), off.cc)
     @test on.cc == min.(2 .* on.ac, 1)
-    @test any(>(0), on.ac) && on.Swin != off.Swin
+    @test any(>(0), on.ac)
+    # the transmission uses the cover of the previous row: 1 - 0.4 cc
+    i = 2:length(on.cc)
+    @test on.Swin[i] ./ off.Swin[i] ≈ (1 .- 0.4 .* on.cc[i .- 1]) ./ (1 - 0.4 * 0.1)
     # 2 ac above 1 counts as full cover: at most half of the photolysis is lost
     chem = run_model(ModelInput(; x..., sw_curad = true, sw_chem = true))
     clear = run_model(ModelInput(; x..., cc = 0, sw_chem = true))

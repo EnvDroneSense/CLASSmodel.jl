@@ -83,6 +83,11 @@ end
         @test out.h[end]≈sqrt(200^2 + 2 * 0.1 * 3599 / 0.006) rtol=1e-3
         @test maximum(abs, out.dtheta) < 1e-9
         @test_throws ArgumentError ModelInput(; beta = 0, dtheta = 0, dq = 0, sw_cu = true)
+        # with a break in the lapse rate at 300 m (reached at 1500 s) the growth slows down
+        seg = Segments([300.0], [0.006, 0.002])
+        out = run_model(ModelInput(; runtime = 3600, dt = 1, beta = 0, dtheta = 0, dq = 0,
+            wq = 0, gammatheta = seg))
+        @test out.h[end]≈sqrt(300^2 + 2 * 0.1 * (3599 - 1500) / 0.002) rtol=1e-3
     end
 
     @testset "diurnal cycle of the fluxes" begin
@@ -97,6 +102,21 @@ end
         ls = (; sw_sl = true, sw_ls = true)
         @test_throws ArgumentError run(; ls..., x...)
     end
+end
+
+@testset "advection and heating at the top" begin
+    # no entrainment, no fluxes, no friction: each advection changes its variable linearly
+    adv = (; advtheta = 1e-5, advq = 1e-8, advCO2 = 1e-3, advu = 1e-5, advv = -2e-5)
+    x = ModelInput(; runtime = 600, dt = 60, beta = 0, wtheta = 0, wq = 0, wCO2 = 0,
+        sw_wind = true, ustar = 0, fc = 0, adv...)
+    out = run_model(x)
+    t = (0:9) .* x.dt
+    @test out.theta ≈ x.theta .+ t .* x.advtheta && out.q ≈ x.q .+ t .* x.advq
+    @test out.CO2 ≈ x.CO2 .+ t .* x.advCO2
+    @test out.u ≈ x.u .+ t .* x.advu && out.v ≈ x.v .+ t .* x.advv
+    # dFz heats the top of the layer, which then rises by dFz / (rho cp dtheta) in the first step
+    out = run_model(ModelInput(; runtime = 120, dt = 60, beta = 0, dFz = 50))
+    @test out.h[2] - out.h[1] ≈ 60 * 50 / (1.2 * 1005 * 1)
 end
 
 @testset "mixed layer limits" begin

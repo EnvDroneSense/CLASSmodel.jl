@@ -48,6 +48,12 @@
         for (k, v) in pairs(surface_preset(:short_grass)))
         @test ModelInput(; surface_preset(:maize)...).c3c4 == :c4
         @test_throws ArgumentError soil_preset(:rock)
+        # the values of landsoil.cpp, here the ones that fix the water retention and the stomata
+        @test [(p.wsat, p.b) for p in map(soil_preset, (:sandy_loam, :sand, :clay))] ==
+              [(0.472, 4.9), (0.403, 4.05), (0.614, 11.4)]
+        @test [(p.LAI, p.rsmin, p.gD)
+               for p in map(surface_preset, (:short_grass, :maize, :broadleaf_trees))] ==
+              [(2.0, 110.0, 0.0), (3.0, 180.0, 0.0), (5.0, 200.0, 0.03)]
         # trees have no 2 m values: their roughness reaches that height
         out = run_model(ModelInput(;
             surface_preset(:broadleaf_trees)..., sw_sl = true, runtime = 600))

@@ -14,6 +14,9 @@
     rs(; kw...) = run_model(ModelInput(; x..., runtime = 600, kw...)).rs[1]
     @test rs(LAI = 4) < rs(LAI = 2)
     @test rs(w2 = 0.1) > 1e6
+    # the vapor pressure deficit raises rs by exp(gD * deficit / 100 Pa)
+    ml = CLASSmodel.init_model(ModelInput(; x...)).mixed_layer
+    @test rs(gD = 0.03) / rs(gD = 0)≈exp(0.03 * (ml.esat - ml.e) / 100) rtol=1e-6
 
     # sw_sea: open water at the fixed Ts, without the soil and its input checks
     out = run_model(ModelInput(; x..., sw_sea = true, w2 = 0.6))   # w2 > wsat
