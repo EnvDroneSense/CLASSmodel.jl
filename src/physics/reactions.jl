@@ -31,8 +31,7 @@ The species `N2`, `O2`, `H2O` and `Product` are never solved. `H2O` is set from 
 `phi` and `k_r05` look for the names `:r05` and `:r21`, and for the species `NO`, `NO2` and `O3`.
 
 The input `reactions` of `ModelInput` is a vector of these. The default is
-[`CLASSmodel.REACTIONS`](@ref). `phi` and `k_r05` in the output use the reactions `:r05` and
-`:r21`.
+[`CLASSmodel.REACTIONS`](@ref).
 """
 struct Reaction
     name::Symbol

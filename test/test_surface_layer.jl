@@ -19,9 +19,6 @@ using CLASSmodel: psim, psih, ribtol, ribfun
     # surface layer in a run: fluxes follow from the drag coefficient, warm surface is unstable
     out = run_model(ModelInput(; runtime = 600, sw_sl = true, wtheta = 0.1, ustar = 0.1))
     @test out.L[1] < 0 && out.Rib[1] < 0
-end
-
-@testset "surface layer limits" begin
     # a negative flux that a stable layer cannot carry gives a surface far from the air: it warns
     x = ModelInput(; runtime = 60, sw_sl = true, u = 0, v = 0, wtheta = -0.02)
     @test_logs (:warn, r"20 K from theta") match_mode=:any run_model(x)

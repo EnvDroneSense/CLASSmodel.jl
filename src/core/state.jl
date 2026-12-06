@@ -150,8 +150,7 @@ mutable struct ChemistryState{T <: Real}
 end
 
 function ChemistryState(x::ModelInput{T}) where {T}
-    scheme = x.sw_chem ? ChemistryScheme{T}(x.species, x.reactions) :
-             ChemistryScheme{T}(x.species, Reaction[])
+    scheme = ChemistryScheme{T}(x.species, x.sw_chem ? x.reactions : Reaction[])
     n, m = length(scheme.reactions), length(x.species)
     return ChemistryState{T}(scheme, zeros(T, n), zeros(T, n),
         zeros(T, m), zeros(T, m), zeros(T, m), T(NaN), T(NaN))

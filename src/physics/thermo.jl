@@ -1,7 +1,6 @@
 # Thermodynamic constants and helpers shared by the components.
 
 const ε = 0.622     # ratio of the molar masses of water vapor and dry air [-]
-# MW_AIR (chemistry.jl) and mair (PhysicalConstants) differ slightly, as in the original model.
 const VIRT = 0.61   # virtual temperature coefficient, Rv / Rd - 1 [-]
 const DAY = 86400   # length of a day [s]
 

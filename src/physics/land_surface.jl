@@ -62,7 +62,7 @@ function land!(s::ModelState)
     rho, cp, Lv = c.rho, c.cp, c.Lv
     dqsatdT = ε * desat(ml.theta) / x.Ps
 
-    x.ls_type == :js ? jarvis_stewart!(s) : ags!(s)
+    x.ls_type === :js ? jarvis_stewart!(s) : ags!(s)
 
     rssoil = x.rssoilmin * water_ratio(x, ls.wg)
 

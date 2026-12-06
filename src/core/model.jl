@@ -55,13 +55,12 @@ end
         progress_every = 100) -> ModelOutput
 
 Run the model for `floor(runtime / dt)` steps (round-off in the quotient does not lose a step)
-and return the time series. Each row holds the state before the time step is integrated; row 1
-is stored after a second compute at `t = 0`, so `ra` and `L` differ from the `init_model` state
-when `sw_sl` is on. The columns are the base variables, then one
-mixing ratio [ppb] for each name in `input.species` (see [`ModelOutput`](@ref)). `constants`
-and `plant` go to [`init_model`](@ref). With `ls_type = :ags` it throws a `DomainError`
-when the vapor pressure deficit is above `f0 / ad` (C3 12.7 kPa, C4 5.7 kPa), and a
-`DomainError` when the mixed layer becomes thinner than 10 m.
+and return the time series (see [`ModelOutput`](@ref)). Each row holds the state before the
+time step is integrated; row 1 is stored after a second compute at `t = 0`, so `ra` and `L`
+differ from the `init_model` state when `sw_sl` is on. `constants` and `plant` go to
+[`init_model`](@ref). It throws a `DomainError` when the mixed layer becomes thinner than 10 m,
+or with `ls_type = :ags` when the vapor pressure deficit is above `f0 / ad` (C3 12.7 kPa,
+C4 5.7 kPa).
 
 `progress(i, n, out)` is called after every `progress_every` steps and after the last step
 `n`. The rows after `i` of `out` are still zero. If it returns `false`, the run stops and the

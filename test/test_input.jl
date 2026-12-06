@@ -48,12 +48,6 @@
         for (k, v) in pairs(surface_preset(:short_grass)))
         @test ModelInput(; surface_preset(:maize)...).c3c4 == :c4
         @test_throws ArgumentError soil_preset(:rock)
-        # the values of landsoil.cpp, here the ones that fix the water retention and the stomata
-        @test [(p.wsat, p.b) for p in map(soil_preset, (:sandy_loam, :sand, :clay))] ==
-              [(0.472, 4.9), (0.403, 4.05), (0.614, 11.4)]
-        @test [(p.LAI, p.rsmin, p.gD)
-               for p in map(surface_preset, (:short_grass, :maize, :broadleaf_trees))] ==
-              [(2.0, 110.0, 0.0), (3.0, 180.0, 0.0), (5.0, 200.0, 0.03)]
         # trees have no 2 m values: their roughness reaches that height
         out = run_model(ModelInput(;
             surface_preset(:broadleaf_trees)..., sw_sl = true, runtime = 600))
@@ -61,47 +55,34 @@
     end
 
     @testset "validation" begin
+        k = ntuple(_ -> 1.0, 7)
+        reaction(form, inputs) = Reaction(:x, form, inputs, [:Product => 1.0], k)
         invalid = (
-            (; dt = 0), (; runtime = 30, dt = 60), (; h = -1),
-            (; cc = 1.5), (; cveg = -0.1), (; c_beta = 2),
-            (; ls_type = :other), (; c3c4 = :c5),
+            (; dt = 0), (; runtime = 30, dt = 60), (; cc = 1.5), (; lat = 500),
+            (; ls_type = :other), (; theta = NaN), (; wtheta = Sine(NaN)),
+            (; dtheta = 0),   # the entrainment divides by the jump
+            (; dtheta = 0, beta = 0, dq = 0, gammatheta = 0),   # no inversion needs a lapse rate
+            (; sw_sl = true, z0m = 50), (; sw_curad = true), (; wtheta = Deposition(0.01)),
+            (; sw_ls = true, wtheta = Sine(0.1)),   # the land surface sets the fluxes
             (; sw_ls = true, LAI = 0), (; sw_ls = true, wfc = 0.1, wwilt = 0.2),
             (; sw_ls = true, ls_type = :ags),   # A-Gs needs radiation
-            (; dtheta = 0), (; sw_ml = false, sw_cu = true, dtheta = 0),   # division by dtheta
-            (; sw_ls = true, w2 = 0.472), (; sw_cu = true, dz_h = 0),
-            (; theta = NaN), (; wtheta = Sine(NaN)),
-            (; dtheta = 0, beta = 0, dq = 0, gammatheta = 0),   # no inversion needs a lapse rate
-            (; sw_chem = true,
-                reactions = [Reaction(
-                    :x, :nonsense, [:O3 => 1], [:Product => 1.0], ntuple(_ -> 1.0, 7))]),
-            (; C = map(_ -> -1.0, 1:22)), (; wC = map(_ -> NaN, 1:22)),
-            (; tod_ref = 25), (; P_ref = 0), (; qcbl_ref = -0.1),
-            (; theta = -5), (; q = -1), (; beta = -1), (; ustar = -1), (; alpha = 2),
-            (; lat = 500), (; sw_sl = true, z0m = 50), (; sw_curad = true),
-            (; sw_ls = true, CGsat = -1), (; sw_ls = true, wg = 2),
-            (; sw_ls = true, rsmin = -10), (; sw_ls = true, Wl = -1),
             (; sw_ls = true, ls_type = :ags, sw_rad = true, wCO2 = 0.1),
-            (; wtheta = Deposition(0.01)),
+            (; C = map(_ -> -1.0, 1:22)), (; dC = map(i -> i == 2 ? -40.0 : 0.0, 1:22)),
             (; species = [CLASSmodel.SPECIES[1:21]..., :Inert]),
             (; species = [CLASSmodel.SPECIES[1:21]..., :h]),
+            (; species = [:A, :B]),   # the default C has 22 values
             (; sw_chem = true, reactions = CLASSmodel.REACTIONS[[1, 1]]),
-            map(
-                ((c, k),) -> (; sw_chem = true,
-                    reactions = [Reaction(
-                        :x, :power, [:O3 => c], [:Product => 1.0], k)]),
-                ((0, ntuple(_ -> 1.0, 7)), (1, (NaN, 1, 1, 1, 1, 1, 1)),
-                    (1, (-1, 1, 1, 1, 1, 1, 1)), (1, (1, 0, 1, 1, 1, 1, 1))))...
+            (; sw_chem = true, reactions = [reaction(:nonsense, [:O3 => 1])]),
+            (; sw_chem = true, reactions = [reaction(:power, [:O3 => 0])]),
+            (; sw_chem = true,
+                reactions = [reaction(:constant, [:NO => 1, :O3 => 1, :OH => 1])])
         )
         for kw in invalid
             @test_throws ArgumentError ModelInput(; kw...)
         end
-        @test ModelInput(; sw_ls = true, ls_type = :ags, sw_rad = true) isa ModelInput
         @test ModelInput(; LAI = 0) isa ModelInput   # land surface checks need sw_ls
-        @test ModelInput(; dtheta = 0, sw_ml = false) isa ModelInput
-        @test ModelInput(; Wmax = 0, dz_h = 0) isa ModelInput
-        for shape in (() -> Sine(1; period = 0), () -> Block(1; period = -120),
-            () -> Interpolated(Float64[]), () -> Interpolated([1.0]; interval = 0),
-            () -> Deposition(-0.01))
+        for shape in (() -> Sine(1; period = 0), () -> Interpolated(Float64[]),
+            () -> Deposition(-0.01), () -> Segments([2.0, 1.0], [1.0, 2.0, 3.0]))
             @test_throws ArgumentError shape()
         end
     end

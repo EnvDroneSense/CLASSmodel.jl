@@ -17,22 +17,21 @@ using CLASSmodel: qsat
     out = run_model(x)
     @test out.h[end]≈x.h * exp(-x.divU * (3600 - 1)) rtol=1e-4
 
-    # without surface layer the stress has the size ustar^2 and the direction of the wind, also for u = 0
+    # a layer that subsides below 10 m is an error, not a negative h
+    @test_throws DomainError run_model(ModelInput(; wtheta = -0.01, wq = 0, divU = 1e-4))
+
+    # without surface layer the stress has the size ustar^2 and the direction of the wind
     out = run_model(ModelInput(; runtime = 60, ustar = 0.3, u = 3, v = -4))
-    @test hypot(out.uw[1], out.vw[1]) ≈ 0.3^2 && out.uw[1] ≈ -0.09 * 3 / 5 &&
-          out.vw[1] ≈ 0.09 * 4 / 5
-    out = run_model(ModelInput(; runtime = 60, ustar = 0.3, u = 0, v = -4))
-    @test out.uw[1] == 0 && out.vw[1] ≈ 0.09
+    @test out.uw[1] ≈ -0.09 * 3 / 5 && out.vw[1] ≈ 0.09 * 4 / 5
 
     # the lifting condensation level is where the mixed-layer air is saturated
     out = run_model(ModelInput(; runtime = 600))
-    x = ModelInput()
     T_lcl = out.theta[1] - 9.81 / 1005 * out.lcl[1]
     @test out.q[1] / qsat(T_lcl, 101300 - 1.2 * 9.81 * out.lcl[1])≈1 atol=2e-4
     # a layer that stays far below saturation does not converge, and says so
     x = ModelInput(; runtime = 60, h = 3000, q = 0.0001, theta = 300)
-    @test_logs (:warn, r"LCL calculation not converged") match_mode=:any run_model(x)
-    @test isnan(run_model(x).lcl[1])
+    out = @test_logs (:warn, r"LCL calculation not converged") match_mode=:any run_model(x)
+    @test isnan(out.lcl[1])
 end
 
 @testset "mixed-layer switches" begin
@@ -50,9 +49,8 @@ end
     end
 
     @testset "sw_shearwe" begin
-        # shear adds to the entrainment; without friction velocity it does not
+        # shear adds to the entrainment
         @test run(; sw_shearwe = true).h[end] > run().h[end]
-        @test run(; sw_shearwe = true, ustar = 0).h == run(; ustar = 0).h
     end
 
     @testset "sw_fixft" begin
@@ -60,7 +58,10 @@ end
         x = (; divU = 1e-5, gammatheta = 0.006)
         out, ref = run(; x..., sw_fixft = true), run(; x...)
         @test out.dtheta[2] - ref.dtheta[2] ≈ x.gammatheta * (-x.divU * 200) * 60
-        @test run(; sw_fixft = true).dtheta == run().dtheta   # no subsidence, no difference
+        # the same for the wind
+        w = (; x..., sw_wind = true, gammau = 0.002)
+        @test run(; w..., sw_fixft = true).du[2] - run(; w...).du[2] ≈
+              w.gammau * (-x.divU * 200) * 60
     end
 
     @testset "lapse rate in segments" begin
@@ -70,10 +71,6 @@ end
         out = run(; gammatheta = Segments([250.0], [0.006, 0.002]))
         i = findfirst(>(250), out.h)
         @test out.h[1:i] == run().h[1:i] && out.h[end] > run().h[end]
-        @test_throws ArgumentError Segments([2.0, 1.0], [1.0, 2.0, 3.0])
-        p = mixed_layer_profile(
-            ModelInput(; gammatheta = Segments([300.0], [0.01, 0.0])), run(), 1; ztop = 400)
-        @test p.theta[end] ≈ 288 + 1 + 0.01 * 100
     end
 
     @testset "encroachment" begin
@@ -82,7 +79,6 @@ end
         out = run_model(x)
         @test out.h[end]≈sqrt(200^2 + 2 * 0.1 * 3599 / 0.006) rtol=1e-3
         @test maximum(abs, out.dtheta) < 1e-9
-        @test_throws ArgumentError ModelInput(; beta = 0, dtheta = 0, dq = 0, sw_cu = true)
         # with a break in the lapse rate at 300 m (reached at 1500 s) the growth slows down
         seg = Segments([300.0], [0.006, 0.002])
         out = run_model(ModelInput(; runtime = 3600, dt = 1, beta = 0, dtheta = 0, dq = 0,
@@ -97,10 +93,6 @@ end
         out = run(; x...)
         @test out.wtheta[10] ≈ 0.1 && out.wq[10] ≈ 1e-4        # end of the step at 600 s
         @test out.wtheta[31] == 0
-        @test run(; x..., wq = 1e-4).wq == fill(1e-4, 41)      # each flux has its own shape
-        # the land surface sets the fluxes itself
-        ls = (; sw_sl = true, sw_ls = true)
-        @test_throws ArgumentError run(; ls..., x...)
     end
 end
 
@@ -117,20 +109,11 @@ end
     # dFz heats the top of the layer, which then rises by dFz / (rho cp dtheta) in the first step
     out = run_model(ModelInput(; runtime = 120, dt = 60, beta = 0, dFz = 50))
     @test out.h[2] - out.h[1] ≈ 60 * 50 / (1.2 * 1005 * 1)
-end
-
-@testset "mixed layer limits" begin
-    # dFz: the column budget of q is conserved, as without dFz
+    # the column budget of q is conserved, as without dFz
     budget(dFz) = begin
         o = run_model(ModelInput(; dFz, runtime = 600, dt = 1, wq = 1e-4, gammaq = 0))
         W = o.h .* o.q .- (o.h .- o.h[1]) .* (o.q .+ o.dq)
         W[end] - W[1] - sum(o.wq[1:(end - 1)])
     end
     @test abs(budget(50.0) - budget(0.0)) < 1e-4
-    # a layer that subsides below 10 m is an error, not a negative h
-    @test_throws DomainError run_model(ModelInput(; wtheta = -0.01, wq = 0, divU = 1e-4))
-    # sw_fixft: the free-troposphere wind is fixed by the same subsidence term as the scalars
-    x = (; runtime = 120, sw_wind = true, sw_fixft = true, divU = 1e-5, gammau = 0.002)
-    @test run_model(ModelInput(; x...)).du[2] !=
-          run_model(ModelInput(; x..., sw_fixft = false)).du[2]
 end

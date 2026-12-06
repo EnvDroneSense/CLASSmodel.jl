@@ -58,7 +58,7 @@ names given at the top of that file. A change that only touches the docs or the 
 
 ## Add an output
 
-1. Add an entry to `BASE_INFO` in `src/io/output_info.jl`. The order of the entries is the order of the columns. `OUTPUT_NAMES` follows from it.
+1. Add an entry to `BASE_INFO` in `src/io/output_info.jl`. The order of the entries is the order of the columns.
 2. Write the value in `store!` in `src/io/output.jl`.
 
 ## Add a switch or a physics module

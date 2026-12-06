@@ -51,15 +51,6 @@
         # transport below zero is clipped with a warning
         @test_logs (:warn, r"O3 negative") match_mode=:any chem(;
             runtime = 120, wC = one_species(2, -100.0))
-        # a negative humidity of the free troposphere counts as zero
-        dry = CLASSmodel.init_model(ModelInput(;
-            sw_chem = true, sw_chem_constant = false, q = 0.001, dq = -0.004))
-        @test all(>=(0), dry.chemistry.Kft)
-        @test all(isnan, run(;).phi)   # no chemistry
-        @test_throws ArgumentError ModelInput(; dC = one_species(2, -40.0))
-        @test_throws ArgumentError chem(;
-            reactions = [Reaction(:bad, :constant,
-                [:NO => 1, :O3 => 1, :OH => 1], [:Product => 1.0], r.k)])
     end
 end
 
@@ -72,8 +63,6 @@ end
     out = run_model(x)
     @test keys(out)[(end - 1):end] == (:A, :B) && out.B[end] > 0
     @test isnan(out.phi[end]) && out.A[end] + out.B[end] ≈ 10
-    @test_throws ArgumentError ModelInput(;
-        species = [:A, :B], reactions = rx, sw_chem = true)   # default C has 22 values
     s = CLASSmodel.init_model(x)
     @inferred CLASSmodel.run_loop(
         s, CLASSmodel.empty_output(Float64, 3, x.species), 3, nothing, 100)

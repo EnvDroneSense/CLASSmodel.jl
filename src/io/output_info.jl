@@ -78,12 +78,6 @@ const BASE_INFO = (
     k_r05 = info("NO2 photolysis rate", "s-1", "k_r05")
 )
 
-const VARIABLE_INFO = merge(BASE_INFO,
-    NamedTuple(n => info("$n mixing ratio", "ppb", String(n)) for n in SPECIES))
-
-# Names of the output variables, in the order of the columns.
-const OUTPUT_NAMES = keys(VARIABLE_INFO)
-
 """
     variable_info(name::Symbol; species = SPECIES) -> NamedTuple
 

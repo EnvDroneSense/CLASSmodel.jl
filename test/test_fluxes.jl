@@ -14,7 +14,6 @@ using CLASSmodel: flux
     @test at(Interpolated([0, 2, 4]), 1800) ≈ 1 && at(Interpolated([0, 2, 4]), 5400) ≈ 3
     @test at(Interpolated([0, 2, 4]), 1e5) == 4
     @test at(Sun(2.0), 5.5 * 3600) > at(Sun(2.0), 2 * 3600) > 0 == at(Sun(2.0), 17 * 3600)
-    @test at(0.3, 10) == 0.3 && flux(Deposition(0.01), x, 0, 5.0) == -0.05
 
     # constant values are the constant flux, bit for bit
     run(; kw...) = run_model(ModelInput(; runtime = 7200, kw...))

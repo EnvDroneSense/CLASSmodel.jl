@@ -24,8 +24,7 @@ The output has one column for each variable below, then one column for each spec
 
 ```@eval
 using CLASSmodel, Markdown
-names = filter(n -> !(n in CLASSmodel.SPECIES), CLASSmodel.OUTPUT_NAMES)
-rows = map(names) do name
+rows = map(keys(CLASSmodel.BASE_INFO)) do name
     info = variable_info(name)
     "| `$name` | $(info.title) | $(info.unit) |"
 end

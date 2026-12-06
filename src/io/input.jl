@@ -300,68 +300,63 @@ species, the reactions (with `sw_chem`) and inputs that need or exclude each oth
 vegetation values are checked only for land (`sw_ls` without `sw_sea`).
 """
 function validate(x::ModelInput)
-    function check(ok, name, rule)
-        ok || throw(ArgumentError("$name must be $rule, got $(getfield(x, name))"))
-    end
-    positive(name) = check(getfield(x, name) > 0, name, "> 0")
-    nonnegative(name) = check(getfield(x, name) >= 0, name, ">= 0")
-    fraction(name) = check(0 <= getfield(x, name) <= 1, name, "in [0, 1]")
+    fail(msg) = throw(ArgumentError(msg))
+    check(ok, name, rule) = require(ok, name, rule, getfield(x, name))
+    each(ok, rule, names) = foreach(n -> check(ok(getfield(x, n)), n, rule), names)
+    positive(names...) = each(>(0), "> 0", names)
+    nonnegative(names...) = each(>=(0), ">= 0", names)
+    fraction(names...) = each(v -> 0 <= v <= 1, "in [0, 1]", names)
 
-    foreach(name -> check_finite(name, getfield(x, name)), fieldnames(typeof(x)))
-    check(all(>=(0), x.C), :C, ">= 0")
-    allunique(x.species) && !any(n -> haskey(BASE_INFO, n), x.species) ||
-        throw(ArgumentError("species must be unique and no output column, got $(x.species)"))
-    for (name, v) in (
-        (:C, x.C), (:dC, x.dC), (:gammaC, x.gammaC), (:advC, x.advC), (:wC, x.wC))
-        length(v) == length(x.species) ||
-            throw(ArgumentError("$name needs one value for each species"))
-    end
-    all(>=(0), map(+, x.C, x.dC)) ||
-        throw(ArgumentError("C + dC, the free troposphere, must be >= 0"))
-    foreach(positive,
-        (:runtime, :dt, :h, :Ps, :P_ref, :Tcbl_ref, :Tft_ref, :z0m, :z0h, :theta))
-    foreach(nonnegative, (:qcbl_ref, :qft_ref, :q, :beta, :ustar))
+    # values
+    foreach(n -> check_finite(n, getfield(x, n)), fieldnames(typeof(x)))
+    positive(:runtime, :dt, :h, :Ps, :P_ref, :Tcbl_ref, :Tft_ref, :z0m, :z0h, :theta)
+    nonnegative(:qcbl_ref, :qft_ref, :q, :beta, :ustar)
+    fraction(:cc, :cveg, :c_beta, :alpha)
     check(0 <= x.tod_ref <= 24, :tod_ref, "in [0, 24]")
     check(-90 <= x.lat <= 90, :lat, "in [-90, 90]")
-    if x.sw_sl   # the surface layer reaches from z0 up to 0.1 h
-        foreach(
-            name -> check(getfield(x, name) < x.h / 10, name, "below 0.1 h"), (:z0m, :z0h))
+    x.runtime >= x.dt || fail("runtime must be at least dt")
+    x.ls_type in (:js, :ags) || fail("ls_type must be :js or :ags, got :$(x.ls_type)")
+    x.c3c4 in (:c3, :c4) || fail("c3c4 must be :c3 or :c4, got :$(x.c3c4)")
+
+    # species and reactions
+    allunique(x.species) && !any(n -> haskey(BASE_INFO, n), x.species) ||
+        fail("species must be unique and no output column, got $(x.species)")
+    for (name, v) in pairs((; x.C, x.dC, x.gammaC, x.advC, x.wC))
+        length(v) == length(x.species) || fail("$name needs one value for each species")
     end
-    x.runtime >= x.dt || throw(ArgumentError("runtime must be at least dt"))
-    (x.sw_ml || x.sw_cu) && x.dtheta == 0 && !(encroachment(x) && !x.sw_cu) &&
-        throw(ArgumentError("dtheta must be nonzero, or zero with beta = 0 and dq = 0 (encroachment)"))
-    # the jump of the layer without an inversion is gamma * h
-    x.sw_ml && encroachment(x) && !all(>(0), lapse_values(x.gammatheta)) &&
-        throw(ArgumentError("encroachment needs gammatheta > 0"))
-    foreach(fraction, (:cc, :cveg, :c_beta, :alpha))
+    check(all(>=(0), x.C), :C, ">= 0")
+    all(>=(0), map(+, x.C, x.dC)) || fail("C + dC, the free troposphere, must be >= 0")
     if x.sw_chem
-        allunique(rx.name for rx in x.reactions) ||
-            throw(ArgumentError("reaction names must be unique"))
+        allunique(rx.name for rx in x.reactions) || fail("reaction names must be unique")
         foreach(rx -> check_reaction(rx, x.species), x.reactions)
     end
-    x.ls_type in (:js, :ags) ||
-        throw(ArgumentError("ls_type must be :js or :ags, got :$(x.ls_type)"))
-    x.c3c4 in (:c3, :c4) || throw(ArgumentError("c3c4 must be :c3 or :c4, got :$(x.c3c4)"))
+
+    # switches and the inputs they need
+    # the surface layer reaches from z0 up to 0.1 h
+    x.sw_sl && each(<(x.h / 10), "below 0.1 h", (:z0m, :z0h))
+    if (x.sw_ml || x.sw_cu) && x.dtheta == 0   # the entrainment divides by the jump
+        encroachment(x) && !x.sw_cu ||
+            fail("dtheta must be nonzero, or zero with beta = 0 and dq = 0 (encroachment)")
+        # the jump of the layer without an inversion is gamma * h
+        all(>(0), lapse_values(x.gammatheta)) || fail("encroachment needs gammatheta > 0")
+    end
     x.sw_ls && (x.wtheta isa FluxShape || x.wq isa FluxShape) &&
-        throw(ArgumentError(
-            "with sw_ls the land surface sets the fluxes: wtheta and wq must be numbers"))
+        fail("with sw_ls the land surface sets the fluxes: wtheta and wq must be numbers")
     (x.wtheta isa Deposition || x.wq isa Deposition) &&
-        throw(ArgumentError("Deposition is not a flux of heat or moisture"))
-    x.sw_curad && !(x.sw_cu && x.sw_rad) &&
-        throw(ArgumentError("sw_curad needs sw_cu and sw_rad"))
+        fail("Deposition is not a flux of heat or moisture")
+    x.sw_curad && !(x.sw_cu && x.sw_rad) && fail("sw_curad needs sw_cu and sw_rad")
+    x.sw_cu && positive(:dz_h)
     if x.sw_ls && !x.sw_sea
-        foreach(positive, (:LAI, :Wmax, :wg, :b, :p, :CGsat, :C1sat, :rsmin))
-        foreach(nonnegative, (:a, :C2ref, :wwilt, :gD, :rssoilmin, :Lambda, :Wl))
+        positive(:LAI, :Wmax, :wg, :b, :p, :CGsat, :C1sat, :rsmin)
+        nonnegative(:a, :C2ref, :wwilt, :gD, :rssoilmin, :Lambda, :Wl)
         fraction(:wsat)
         check(x.wg <= x.wsat, :wg, "at most wsat")
-        0 < x.w2 < x.wsat || throw(ArgumentError("need 0 < w2 < wsat"))
-        x.wwilt < x.wfc <= x.wsat || throw(ArgumentError("need wwilt < wfc <= wsat"))
+        0 < x.w2 < x.wsat || fail("need 0 < w2 < wsat")
+        x.wwilt < x.wfc <= x.wsat || fail("need wwilt < wfc <= wsat")
         if ags_active(x)
-            x.sw_rad || throw(ArgumentError("ls_type = :ags needs sw_rad = true"))
-            x.wCO2 == 0 ||
-                throw(ArgumentError("with ls_type = :ags A-Gs sets the CO2 flux: wCO2 must be 0"))
+            x.sw_rad || fail("ls_type = :ags needs sw_rad = true")
+            x.wCO2 == 0 || fail("ls_type = :ags sets the CO2 flux: wCO2 must be 0")
         end
     end
-    x.sw_cu && positive(:dz_h)
     return x
 end

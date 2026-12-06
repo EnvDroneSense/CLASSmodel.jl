@@ -139,7 +139,7 @@ function mixed_layer!(s::ModelState)
     ml.wCO2e = -wef * ml.dCO2
 
     # growth of the layer relative to the free troposphere, and of the layer itself
-    wrel = ml.we + ml.wf - cu.M
+    wrel = wef - cu.M
     ml.htend = wrel + ml.ws
 
     wrel_ft = wrel + ws_ft

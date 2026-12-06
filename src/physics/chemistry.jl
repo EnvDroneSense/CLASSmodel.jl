@@ -1,8 +1,9 @@
 # Gas-phase chemistry of the input species: rate constants and the solver. Mixing ratios in ppb.
 
-const MW_AIR = 28.97   # molar mass of dry air [g mol-1]
+const MW_AIR = 28.97   # molar mass of dry air [g mol-1], not mair: as in the original model
 const MW_H2O = 18.0    # molar mass of water [g mol-1]
 const NEGATIVE_TOL = 1e-9   # a mixing ratio below -NEGATIVE_TOL [ppb] is more than round-off
+
 # Rate constant of the reaction `name`, or NaN when the scheme does not have it.
 function rate_of(K, scheme::ChemistryScheme, name)
     r = findfirst(rx -> rx.name == name, scheme.reactions)

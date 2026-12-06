@@ -1,9 +1,11 @@
 # Prescribed surface fluxes: a number, or a shape that gives the flux as a function of time.
 
-function require_positive(name, v)
-    v > 0 || throw(ArgumentError("$name must be > 0, got $v"))
+# Throw an `ArgumentError` "name must be rule, got v" unless `ok`; else return `v`.
+function require(ok, name, rule, v)
+    ok || throw(ArgumentError("$name must be $rule, got $v"))
     return v
 end
+require_positive(name, v) = require(v > 0, name, "> 0", v)
 
 """
     FluxShape
@@ -98,8 +100,7 @@ Not for `wtheta` and `wq`.
 struct Deposition{T <: Real} <: FluxShape
     vd::T
     function Deposition{T}(vd) where {T}
-        vd >= 0 || throw(ArgumentError("Deposition vd must be >= 0, got $vd"))
-        return new{T}(vd)
+        return new{T}(require(vd >= 0, "Deposition vd", ">= 0", vd))
     end
 end
 
@@ -120,11 +121,8 @@ end
 Deposition(vd::T) where {T <: Real} = Deposition{T}(vd)
 
 # Throw if a number inside a field of an input is not finite (a Bool and other types pass).
-function check_finite(name, v::Real)
-    v isa Bool || isfinite(v) ||
-        throw(ArgumentError("$name must be finite, got $v"))
-end
-check_finite(name, v::Union{Tuple, AbstractVector}) = foreach(w -> check_finite(name, w), v)
+check_finite(name, v::Real) = v isa Bool || require(isfinite(v), name, "finite", v)
+check_finite(name, v::AbstractVector) = foreach(w -> check_finite(name, w), v)
 function check_finite(name, v::FluxShape)
     foreach(n -> check_finite(name, getfield(v, n)), fieldnames(typeof(v)))
 end
@@ -142,7 +140,6 @@ end
 # The same for a field of type `F`: only a field that takes `T` or a shape is converted.
 function fieldvalue(::Type{T}, ::Type{F}, v) where {T, F}
     F !== T && T <: F && return fieldvalue(T, v)
-    F <: Tuple && v isa Tuple && return map(w -> fieldvalue(T, eltype(F), w), v)
     F <: AbstractVector && eltype(F) <: Union{Real, FluxShape} && v isa AbstractVector &&
         return eltype(F)[fieldvalue(T, eltype(F), w) for w in v]
     F <: AbstractVector && return deepcopy(v)   # the input owns its species and reactions
