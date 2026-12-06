@@ -43,6 +43,9 @@ An entry outside "Changes to model results" leaves results unchanged.
   and `Deposition` needs `vd >= 0` and is not accepted for `wtheta` and `wq`.
 - `run_model` needs `progress_every > 0`, and `init_model` checks the input again.
 - `ModelInput` rejects a species with `C + dC < 0`.
+- `run_model` throws a `DomainError` when the mixed layer becomes thinner than 10 m, for example
+  through subsidence at night or the cloud mass flux of a saturated top. Before, `h` went below
+  zero and `wstar` threw a bare `DomainError`, or the run gave `NaN` or nonsense.
 - The rate constants of `:constant`, `:arrhenius` and `:power` take their units from the order of
   the reaction, the sum of its input coefficients. A custom scheme that scales `A` to compensate
   has to drop the factor.
@@ -58,9 +61,27 @@ An entry outside "Changes to model results" leaves results unchanged.
 - Custom reactions of the forms `:constant` and `:arrhenius` with other than two input molecules,
   and of `:power` with other than three, get rate constants in the right units. The default
   reactions do not change.
-- The photolysis uses a cloud cover of at most 1. With `sw_curad`, `cc = 2 ac` can exceed 1: this
-  made the photolysis rates smaller than half the clear-sky value, and negative above 2. The
-  radiation and the output `cc` do not change.
+- With `sw_curad`, `cc = 2 ac` could exceed 1, which made the photolysis rates smaller than half
+  the clear-sky value, and negative above 2. The cloud cover is now limited to 1 (see below).
+- With `sw_curad` the radiation and the output `cc` use a cloud cover of at most 1: `2 ac` reached
+  2.1, which left almost no sunlight. In the `cu` case with `sw_curad`, `h` at the end of the run
+  changes by up to 848 m against the C++ model. The photolysis no longer needs its own limit.
+- With `dFz != 0` the entrainment fluxes of moisture, CO2, species and wind use the growth `we + wf`
+  of the layer, as the heat does. Before, moisture, CO2, species and wind were not conserved
+  (the C++ model and modelpy have the same error).
+- With `sw_fixft`, `sw_wind` and a nonzero `gammau` or `gammav`, the free-troposphere wind jump
+  follows the subsidence, as the scalar jumps do (modelpy omits this term, the C++ model has it).
+- The factor of the vapor-pressure deficit in A-Gs is at least 0.1, so `rs` stays positive for dew
+  (`Ds` below `-Dstar`). The Jarvis-Stewart temperature factor has a lower limit of 1e-3 of its
+  denominator, so `rs` is positive outside 273 to 323 K.
+- Without `sw_sl`, A-Gs uses `theta` as the leaf temperature. Before, it used the initial `theta`
+  for the whole run.
+- The effective wind has a floor of 0.01 m s-1 in the land surface too, so `ra` is finite for a
+  calm run. The soil moisture `wg` stays above 1e-3 in a very dry soil.
+- The variance of the cloud fluxes at the top of the layer counts as zero when it is negative.
+  Before, a run became `NaN` for good when the jump `dq` or the flux changed sign.
+- The lifting condensation level is `NaN` when the iteration does not converge (air too dry to
+  saturate). Before, it grew without limit.
 - With `sw_chem_constant = false` a negative humidity (`q + dq`) counts as zero in the chemistry.
   Before, it gave negative H2O and negative rate constants.
 - Without `sw_chem` the outputs `phi` and `k_r05` are `NaN`. Before, they were 0.
@@ -83,6 +104,9 @@ An entry outside "Changes to model results" leaves results unchanged.
 - Each `ModelInput` holds its own copy of `species`, `reactions`, `Segments` and `Interpolated`
   values: a change of one input no longer changes the default reactions of later inputs.
 - `mixed_layer_profile` has a corner at each height of `Segments` in `gammatheta` and `gammaq`.
+- The convergence warnings of the lifting condensation level and of the Obukhov length come once for
+  each session, and a surface layer with a prescribed `wtheta` that puts `thetasurf` more than 20 K
+  from `theta` warns once.
 - The chemistry warns once when transport makes a species negative, which the solver clips to zero.
 
 ### Documentation

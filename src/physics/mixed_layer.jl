@@ -45,7 +45,7 @@ function statistics!(s::ModelState)
     ml.T_h = ml.theta - c.g / c.cp * ml.h
     ml.RH_h = ml.q / qsat(ml.T_h, ml.P_h)
 
-    if s.t == 0
+    if s.t == 0 || !isfinite(ml.lcl)
         lcl = ml.h
         RHlcl = 0.5
     else
@@ -61,8 +61,10 @@ function statistics!(s::ModelState)
         RHlcl = ml.q / qsat(T_lcl, p_lcl)
         it += 1
     end
-    ml.lcl = lcl
-    (RHlcl <= 0.9999 || RHlcl >= 1.0001) && @warn "LCL calculation not converged" RHlcl lcl
+    # for air too dry to saturate the iteration diverges: no level
+    converged = 0.9999 < RHlcl < 1.0001
+    converged || @warn "LCL calculation not converged: lcl is NaN" RHlcl lcl maxlog=1
+    ml.lcl = converged ? lcl : oftype(lcl, NaN)
     return s
 end
 
@@ -75,6 +77,9 @@ function prescribed_stress!(s::ModelState)
     sl.vw = iszero(speed) ? zero(speed) : -sl.ustar^2 * w.v / speed
     return nothing
 end
+
+# Smallest mixed-layer height [m] of a run.
+const H_MIN = 10
 
 # Encroachment: a start without an inversion and without entrainment of the air above.
 encroachment(x::ModelInput) = x.beta == 0 && x.dtheta == 0 && x.dq == 0
@@ -121,9 +126,11 @@ function mixed_layer!(s::ModelState)
     # no shrinking of the boundary layer
     ml.we = max(ml.we, 0)
 
+    # the layer grows into the free troposphere with we + wf (wf: the heating dFz at its top)
+    wef = ml.we + ml.wf
     ml.wthetae = -ml.we * ml.dtheta
-    ml.wqe = -ml.we * ml.dq
-    ml.wCO2e = -ml.we * ml.dCO2
+    ml.wqe = -wef * ml.dq
+    ml.wCO2e = -wef * ml.dCO2
 
     # growth of the layer relative to the free troposphere, and of the layer itself
     wrel = ml.we + ml.wf - cu.M
@@ -138,18 +145,18 @@ function mixed_layer!(s::ModelState)
         ml.wCO2, ml.wCO2e, cu.wCO2M, x.advCO2, lapse(x.gammaCO2, ml.h), ml.h, wrel_ft)
     sp = s.species
     for i in eachindex(sp.C)
-        sp.wCe[i] = -ml.we * sp.dC[i]
+        sp.wCe[i] = -wef * sp.dC[i]
         sp.Ctend[i], sp.dCtend[i] = scalar_tendencies(
             sp.wC[i], sp.wCe[i], sp.wCM[i], x.advC[i], x.gammaC[i], ml.h, wrel_ft)
     end
 
     # the wind above the layer is geostrophic: u + du = ug
     if x.sw_wind
-        w.utend = -x.fc * w.dv + (sl.uw + ml.we * w.du) / ml.h + x.advu
-        w.vtend = x.fc * w.du + (sl.vw + ml.we * w.dv) / ml.h + x.advv
+        w.utend = -x.fc * w.dv + (sl.uw + wef * w.du) / ml.h + x.advu
+        w.vtend = x.fc * w.du + (sl.vw + wef * w.dv) / ml.h + x.advv
 
-        w.dutend = lapse(x.gammau, ml.h) * wrel - w.utend
-        w.dvtend = lapse(x.gammav, ml.h) * wrel - w.vtend
+        w.dutend = lapse(x.gammau, ml.h) * wrel_ft - w.utend
+        w.dvtend = lapse(x.gammav, ml.h) * wrel_ft - w.vtend
     end
 
     # dz_h relaxes to lcl - h with a 2 h time scale when clouds exist or lcl - h < 300 m
@@ -164,6 +171,9 @@ function integrate_mixed_layer!(s::ModelState)
     dt = x.dt
 
     ml.h += dt * ml.htend
+    ml.h < H_MIN && throw(DomainError(ml.h,
+        "the mixed layer is thinner than $H_MIN m at t = $(s.t * dt) s: it shrinks " *
+        "through subsidence or a cloud mass flux that exceeds the entrainment"))
     ml.theta += dt * ml.thetatend
     ml.dtheta += dt * ml.dthetatend
     ml.q += dt * ml.qtend

@@ -94,7 +94,7 @@ function chemistry!(s::ModelState, dt)
         q_cbl, q_ft = ml.q, ml.q + ml.dq
     end
     scheme = ch.scheme
-    cc = min(s.radiation.cc, 1)   # 2 ac of sw_curad can exceed 1
+    cc = s.radiation.cc
     rate_constants!(ch.Kcbl, scheme, p_cbl, T_cbl, q_cbl, sinlea, 1 - 0.5 * cc)
     rate_constants!(ch.Kft, scheme, p_ft, T_ft, q_ft, sinlea, one(sinlea))
 

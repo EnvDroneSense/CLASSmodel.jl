@@ -19,7 +19,7 @@ Only `sw_ml` is on by default. Switch the other components on in the input.
 | `sw_ls` | land surface, with `ls_type = :js` (Jarvis-Stewart) or `:ags` (A-Gs, needs `sw_rad`) |
 | `sw_sea` | with `sw_ls`: open water at the fixed `Ts` instead of land. `G` and `LEref` are `NaN` |
 | `sw_cu` | shallow cumulus: mass flux and cloud core fraction |
-| `sw_curad` | needs `sw_cu` and `sw_rad`: the cloud cover of the radiation is `2 ac` of the previous step |
+| `sw_curad` | needs `sw_cu` and `sw_rad`: the cloud cover of the radiation is `min(2 ac, 1)` of the previous step |
 | `sw_chem` | gas-phase chemistry of the input species (see [Species and chemistry](chemistry.md)) |
 
 ```@example quickstart

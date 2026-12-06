@@ -31,7 +31,8 @@ using CLASSmodel: qsat
     @test out.q[1] / qsat(T_lcl, 101300 - 1.2 * 9.81 * out.lcl[1])≈1 atol=2e-4
     # a layer that stays far below saturation does not converge, and says so
     x = ModelInput(; runtime = 60, h = 3000, q = 0.0001, theta = 300)
-    @test_logs (:warn, "LCL calculation not converged") match_mode=:any run_model(x)
+    @test_logs (:warn, r"LCL calculation not converged") match_mode=:any run_model(x)
+    @test isnan(run_model(x).lcl[1])
 end
 
 @testset "mixed-layer switches" begin
@@ -97,4 +98,20 @@ end
         ls = (; sw_sl = true, sw_ls = true)
         @test_throws ArgumentError run(; ls..., x...)
     end
+end
+
+@testset "mixed layer limits" begin
+    # dFz: the column budget of q is conserved, as without dFz
+    budget(dFz) = begin
+        o = run_model(ModelInput(; dFz, runtime = 600, dt = 1, wq = 1e-4, gammaq = 0))
+        W = o.h .* o.q .- (o.h .- o.h[1]) .* (o.q .+ o.dq)
+        W[end] - W[1] - sum(o.wq[1:(end - 1)])
+    end
+    @test abs(budget(50.0) - budget(0.0)) < 1e-4
+    # a layer that subsides below 10 m is an error, not a negative h
+    @test_throws DomainError run_model(ModelInput(; wtheta = -0.01, wq = 0, divU = 1e-4))
+    # sw_fixft: the free-troposphere wind is fixed by the same subsidence term as the scalars
+    x = (; runtime = 120, sw_wind = true, sw_fixft = true, divU = 1e-5, gammau = 0.002)
+    @test run_model(ModelInput(; x...)).du[2] !=
+          run_model(ModelInput(; x..., sw_fixft = false)).du[2]
 end

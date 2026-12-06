@@ -18,7 +18,7 @@ function jarvis_stewart!(s::ModelState)
          one(ml.theta)
     f2 = max(water_ratio(x, x.w2), 1)   # no reduction when w2 is above field capacity
     f3 = 1 / exp(-x.gD * (ml.esat - ml.e) / 100)
-    f4 = 1 / (1 - 0.0016 * (298 - ml.theta)^2)
+    f4 = 1 / max(1 - 0.0016 * (298 - ml.theta)^2, 1e-3)   # closed stomata outside 273-323 K
 
     s.land_surface.rs = x.rsmin / x.LAI * f1 * f2 * f3 * f4
     return nothing
@@ -105,12 +105,15 @@ function land!(s::ModelState)
     return nothing
 end
 
+# Smallest soil moisture [m3 m-3] of a run.
+const WG_MIN = 1e-3
+
 "Forward Euler step of the soil temperature, soil moisture and wet-leaf water layer; none with `sw_sea`."
 function integrate_land_surface!(s::ModelState)
     ls, dt = s.land_surface, s.input.dt
     s.input.sw_sea && return nothing
     ls.Tsoil += dt * ls.Tsoiltend
-    ls.wg += dt * ls.wgtend
+    ls.wg = max(ls.wg + dt * ls.wgtend, WG_MIN)   # C1 grows as wg^-3.45: a step can overshoot
     ls.Wl += dt * ls.Wltend
     return nothing
 end

@@ -21,7 +21,7 @@ solar_elevation_max(x::ModelInput) = sine_elevation(x, -1)
     radiation!(s::ModelState)
 
 Shortwave and longwave radiation at the surface and the net radiation `Q`. The day of the
-year is not advanced during a run. The cloud cover is `rad.cc`: the input `cc`, or `2 ac` of
+year is not advanced during a run. The cloud cover is `rad.cc`: the input `cc`, or `min(2 ac, 1)` of
 the previous step with `sw_curad`.
 """
 function radiation!(s::ModelState)

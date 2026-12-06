@@ -31,10 +31,19 @@
     off = run_model(ModelInput(; x...))
     on = run_model(ModelInput(; x..., sw_curad = true))
     @test all(==(0.1), off.cc)
-    @test on.cc == 2 .* on.ac
+    @test on.cc == min.(2 .* on.ac, 1)
     @test any(>(0), on.ac) && on.Swin != off.Swin
-    # 2 ac above 1 takes at most half of the photolysis
+    # 2 ac above 1 counts as full cover: at most half of the photolysis is lost
     chem = run_model(ModelInput(; x..., sw_curad = true, sw_chem = true))
     clear = run_model(ModelInput(; x..., cc = 0, sw_chem = true))
-    @test any(>(1), chem.cc) && all(chem.k_r05 .>= 0.499 .* clear.k_r05)
+    @test maximum(chem.cc) == 1 && all(chem.k_r05 .>= 0.499 .* clear.k_r05)
+end
+
+@testset "cumulus limits" begin
+    # the cloud flux has no variance below zero: no NaN when the jump or the flux changes sign
+    out = run_model(ModelInput(; runtime = 43200, sw_cu = true, gammaq = 5e-6, wq = 0))
+    @test all(isfinite, out.h) && all(isfinite, out.wqM)
+    # a saturated top: the cloud mass flux empties the layer, which is an error
+    @test_throws DomainError run_model(ModelInput(;
+        runtime = 43200, sw_cu = true, q = 0.012))
 end

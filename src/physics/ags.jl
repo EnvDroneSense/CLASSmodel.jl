@@ -45,7 +45,8 @@ end
 Surface resistance `rs` for moisture from the CO2 assimilation of the canopy (A-Gs), and
 the surface CO2 fluxes: assimilation `wCO2A`, soil respiration `wCO2R` and their sum
 `wCO2`, in ppm m s-1. Uses the aerodynamic resistance `ra`, the incoming shortwave
-radiation and the surface temperature of the previous step.
+radiation and the skin temperature `Ts` of the previous step. The leaf temperature is
+`thetasurf`, or `theta` without `sw_sl`.
 """
 function ags!(s::ModelState)
     x, c, p, ml, sl, ls = s.input, s.constants, s.plant, s.mixed_layer, s.surface_layer,
@@ -54,8 +55,9 @@ function ags!(s::ModelState)
     f = mg_to_ppm(c)
 
     # CO2 compensation concentration and mesophyll conductance
-    CO2comp = p.CO2comp298 * rho * p.Q10CO2^(0.1 * (sl.thetasurf - 298))
-    gm = q10_response(p.gm298, p.Q10gm, p.T1gm, p.T2gm, sl.thetasurf) / 1000   # [m s-1]
+    Tleaf = x.sw_sl ? sl.thetasurf : ml.theta   # thetasurf is only set with the surface layer
+    CO2comp = p.CO2comp298 * rho * p.Q10CO2^(0.1 * (Tleaf - 298))
+    gm = q10_response(p.gm298, p.Q10gm, p.T1gm, p.T2gm, Tleaf) / 1000   # [m s-1]
 
     # CO2 concentration inside the leaf
     fmin0 = p.gmin / c.nuco2q - 1 / 9 * gm
@@ -70,7 +72,7 @@ function ags!(s::ModelState)
     ci = cfrac * (co2abs - CO2comp) + CO2comp
 
     # maximal gross assimilation, with the effect of soil moisture stress
-    Ammax = q10_response(p.Ammax298, p.Q10Am, p.T1Am, p.T2Am, sl.thetasurf)
+    Ammax = q10_response(p.Ammax298, p.Q10Am, p.T1Am, p.T2Am, Tleaf)
     betaw = clamp((x.w2 - x.wwilt) / (x.wfc - x.wwilt), 1e-3, 1)
     if x.c_beta == 0
         fstr = betaw
@@ -92,8 +94,10 @@ function ags!(s::ModelState)
     An = (Am + Rdark) * (1 - 1 / (p.Kx * x.LAI) * (E1(y * exp(-p.Kx * x.LAI)) - E1(y)))
     a1 = 1 / (1 - p.f0)
     Dstar = D0 / (a1 * (p.f0 - fmin))
+    # 1 + Ds / Dstar is negative for dew below -Dstar: at least 0.1 keeps rs positive
     gcco2 = x.LAI *
-            (p.gmin / c.nuco2q + a1 * fstr * An / ((co2abs - CO2comp) * (1 + Ds / Dstar)))
+            (p.gmin / c.nuco2q +
+             a1 * fstr * An / ((co2abs - CO2comp) * max(1 + Ds / Dstar, 0.1)))
 
     # surface resistance for moisture and CO2, and the net CO2 flux into the plant
     ls.rs = 1 / (c.nuco2q * gcco2)

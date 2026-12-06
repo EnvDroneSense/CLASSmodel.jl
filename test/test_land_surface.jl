@@ -22,3 +22,20 @@
     @test out.H[1] > 0 && out.LE[1] > 0
     @test_throws ArgumentError ModelInput(; x..., w2 = 0.6)
 end
+
+@testset "land surface edge cases" begin
+    land = (; sw_ls = true, sw_sl = true, sw_rad = true, runtime = 600)
+    # no wind: the effective wind has a floor, so ra and the fluxes stay finite
+    for sl in (false, true)
+        out = run_model(ModelInput(; land..., sw_sl = sl, u = 0, v = 0))
+        @test all(isfinite, out.ra) && all(isfinite, out.H) && all(isfinite, out.LE)
+    end
+    # outside 273-323 K the stomata close: rs is positive
+    @test all(>(0), run_model(ModelInput(; land..., theta = 272)).rs)
+    # humid air over a cold surface (dew): A-Gs gives a positive rs, also in the initial state
+    dew = ModelInput(; land..., ls_type = :ags, theta = 295, q = 0.016, Ts = 278)
+    @test CLASSmodel.init_model(dew).land_surface.rs > 0
+    # very dry soil: the step does not make wg negative
+    dry = run_model(ModelInput(; land..., wg = 0.001, w2 = 0.001, Ts = 300, runtime = 7200))
+    @test all(isfinite, dry.LE)
+end

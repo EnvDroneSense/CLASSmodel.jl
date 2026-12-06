@@ -129,7 +129,7 @@ Base.@kwdef struct ModelInput{T <: Real}
     sw_ls::Bool = false         # land surface
     sw_sea::Bool = false        # sea instead of land in the land surface (only with sw_ls)
     sw_cu::Bool = false         # cumulus parameterization
-    sw_curad::Bool = false      # cloud cover of the radiation follows the cumulus, cc = 2 ac
+    sw_curad::Bool = false      # cloud cover of the radiation follows the cumulus, cc = min(2 ac, 1)
     sw_chem::Bool = false       # chemical reactions of the species
 
     # mixed layer

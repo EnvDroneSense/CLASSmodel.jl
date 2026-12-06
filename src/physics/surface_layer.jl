@@ -29,8 +29,10 @@ function ribfun(L, zsl, z0m, z0h)
     return zsl / L * profile(psih, zsl, z0h, L) / profile(psim, zsl, z0m, L)^2
 end
 
-# Wind speed with the convective velocity scale.
-effective_wind(s::ModelState) = sqrt(s.wind.u^2 + s.wind.v^2 + s.mixed_layer.wstar^2)
+# Wind speed with the convective velocity scale, at least 0.01 m s-1.
+function effective_wind(s::ModelState)
+    max(0.01, sqrt(s.wind.u^2 + s.wind.v^2 + s.mixed_layer.wstar^2))
+end
 
 """
     ribtol(Rib, zsl, z0m, z0h)
@@ -44,7 +46,7 @@ function ribtol(Rib, zsl, z0m, z0h)
     it = 0
     while abs(L - L0) > 0.001
         if it == itmax
-            @warn "Obukhov length not converged" Rib L
+            @warn "Obukhov length not converged" Rib L maxlog=1
             break
         end
         it += 1
@@ -71,8 +73,11 @@ call.
 function surface_layer!(s::ModelState)
     x, c, ml, wind, sl = s.input, s.constants, s.mixed_layer, s.wind, s.surface_layer
 
-    ueff = max(0.01, effective_wind(s))
+    ueff = effective_wind(s)
     sl.thetasurf = ml.theta + ml.wtheta / (sl.Cs * ueff)
+    # a prescribed flux that the layer cannot carry; with sw_ls the land sets the flux
+    !x.sw_ls && abs(sl.thetasurf - ml.theta) > 20 &&
+        @warn "wtheta = $(ml.wtheta) gives thetasurf more than 20 K from theta" maxlog=1
     qsatsurf = qsat(sl.thetasurf, x.Ps)
     cq = (1 + sl.Cs * ueff * s.land_surface.rs)^-1
     sl.qsurf = (1 - cq) * ml.q + cq * qsatsurf
