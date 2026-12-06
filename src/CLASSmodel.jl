@@ -53,4 +53,14 @@ include("io/output_info.jl")
 include("io/output.jl")
 include("core/model.jl")
 
+using PrecompileTools: @compile_workload
+
+# Compile a default run and a run with all components, so the first call is fast.
+@compile_workload begin
+    run_model(ModelInput(; runtime = 120, dt = 60))
+    run_model(ModelInput(;
+        runtime = 120, dt = 60, sw_rad = true, sw_sl = true, sw_ls = true,
+        sw_cu = true, sw_chem = true))
+end
+
 end

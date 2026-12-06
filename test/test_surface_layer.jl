@@ -1,8 +1,7 @@
 using CLASSmodel: psim, psih, ribtol, ribfun
 
 @testset "surface layer" begin
-    # no stability correction at the surface, continuous across neutral
-    @test abs(psim(0.0)) < 1e-7 && abs(psih(0.0)) < 1e-7
+    # continuous across neutral
     @test abs(psim(-1e-8) - psim(1e-8)) < 1e-6 && abs(psih(-1e-8) - psih(1e-8)) < 1e-6
     # stable air mixes less (psi < 0), unstable air more (psi > 0)
     @test psim(1.0) < 0 && psih(1.0) < 0

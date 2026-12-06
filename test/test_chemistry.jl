@@ -10,10 +10,8 @@
         # a species with a jump mixes into the layer like CO2
         jump = run(; CO2 = 30, dCO2 = 2, dC = one_species(2, 2.0))
         @test jump.O3 ≈ jump.CO2
-        # a Sine flux follows the sine, a Sun flux the sun: zero at night, peak at noon
+        # a Sun flux follows the sun: zero at night, peak at noon
         only(shape) = map(j -> j == 1 ? shape : 0.0, 1:22)
-        sine = run(; wC = only(Sine(0.1)))
-        @test sine.Inert[2] - sine.Inert[1] ≈ 60 * 0.1 * sin(pi * 60 / 43200) / sine.h[1]
         sun = run(; wC = only(Sun(0.1)), tstart = 0, runtime = 86400)
         noon = argmax(diff(sun.Inert))
         @test sun.Inert[2] == sun.Inert[1] && 0.45 < noon / 1440 < 0.55

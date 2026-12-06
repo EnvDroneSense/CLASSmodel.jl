@@ -317,7 +317,7 @@ function validate(x::ModelInput)
         check(x.wg <= x.wsat, :wg, "at most wsat")
         0 < x.w2 < x.wsat || throw(ArgumentError("need 0 < w2 < wsat"))
         x.wwilt < x.wfc <= x.wsat || throw(ArgumentError("need wwilt < wfc <= wsat"))
-        if x.ls_type === :ags
+        if ags_active(x)
             x.sw_rad || throw(ArgumentError("ls_type = :ags needs sw_rad = true"))
             x.wCO2 == 0 ||
                 throw(ArgumentError("with ls_type = :ags A-Gs sets the CO2 flux: wCO2 must be 0"))

@@ -11,18 +11,24 @@ function prescribed_fluxes!(s::ModelState)
     x, ml, sp = s.input, s.mixed_layer, s.species
     t = (s.t + 1) * x.dt
     if !x.sw_ls
-        ml.wtheta = flux(x.wtheta, x, t, ml.theta)
-        ml.wq = flux(x.wq, x, t, ml.q)
+        ml.wtheta = typed_flux(x.wtheta, x, t, ml.theta)
+        ml.wq = typed_flux(x.wq, x, t, ml.q)
     end
-    if !(x.sw_ls && !x.sw_sea && x.ls_type == :ags)
+    if !ags_active(x)
         f = mg_to_ppm(s.constants)   # the input flux is in mg CO2 m-2 s-1, the layer in ppm
-        ml.wCO2 = flux(x.wCO2, x, t, ml.CO2 / f) * f
+        ml.wCO2 = typed_flux(x.wCO2, x, t, ml.CO2 / f) * f
     end
     for i in eachindex(sp.wC)
-        sp.wC[i] = flux(x.wC[i], x, t, sp.C[i])
+        sp.wC[i] = typed_flux(x.wC[i], x, t, sp.C[i])
     end
     return s
 end
+
+# The field is a Union, so the assertion gives the compiler the type of the result.
+typed_flux(f, x::ModelInput{T}, t, c) where {T} = flux(f, x, t, c)::T
+
+"A-Gs sets the CO2 flux of the land surface."
+ags_active(x::ModelInput) = x.sw_ls && !x.sw_sea && x.ls_type === :ags
 
 """
     statistics!(s::ModelState)

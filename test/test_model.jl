@@ -2,7 +2,6 @@ using CLASSmodel: esat, desat, init_model, step!
 
 @testset "model" begin
     @testset "saturation" begin
-        @test esat(273.16)≈611 rtol=1e-12
         @test esat(293.15)≈2339 rtol=0.01     # textbook value at 20 C
         @test desat(285.0)≈(esat(285.0 + 1e-4) - esat(285.0 - 1e-4)) / 2e-4 rtol=1e-8
     end

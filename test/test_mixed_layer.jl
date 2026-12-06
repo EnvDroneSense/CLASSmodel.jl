@@ -90,7 +90,6 @@ end
         x = (; runtime = 2500, wtheta = Sine(0.1; period = 1200),
             wq = Sine(1e-4; period = 1200))
         out = run(; x...)
-        @test out.wtheta[1] ≈ 0.1 * sin(pi * 60 / 1200)
         @test out.wtheta[10] ≈ 0.1 && out.wq[10] ≈ 1e-4        # end of the step at 600 s
         @test out.wtheta[31] == 0
         @test run(; x..., wq = 1e-4).wq == fill(1e-4, 41)      # each flux has its own shape

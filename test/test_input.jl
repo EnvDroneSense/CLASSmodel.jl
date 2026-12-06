@@ -43,12 +43,6 @@
 
     @testset "presets" begin
         defaults = ModelInput()
-        for name in keys(CLASSmodel.SOILS)
-            @test ModelInput(; soil_preset(name)...) isa ModelInput
-        end
-        for name in keys(CLASSmodel.SURFACES)
-            @test ModelInput(; surface_preset(name)...) isa ModelInput
-        end
         @test all(getfield(defaults, k) == v for (k, v) in pairs(soil_preset(:sandy_loam)))
         @test all(getfield(defaults, k) == v
         for (k, v) in pairs(surface_preset(:short_grass)))

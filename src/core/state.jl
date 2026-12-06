@@ -196,12 +196,13 @@ function init_model(x::ModelInput{T};
     validate(x)   # the vectors of an input can be changed after construction
     plant.c3c4 === x.c3c4 || throw(ArgumentError(
         "plant holds :$(plant.c3c4) parameters, but input.c3c4 is :$(x.c3c4)"))
+    # without sw_ls, prescribed_fluxes! sets both fluxes in compute!
+    wtheta, wq = x.sw_ls ? (x.wtheta, x.wq) : (zero(T), zero(T))
     s = ModelState{T}(
         x, constants, plant,
         MixedLayerState{T}(;
-            h = x.h, theta = x.theta, dtheta = x.dtheta, wtheta = flux(
-                x.wtheta, x, x.dt, x.theta),
-            q = x.q, dq = x.dq, wq = flux(x.wq, x, x.dt, x.q), CO2 = x.CO2, dCO2 = x.dCO2),
+            h = x.h, theta = x.theta, dtheta = x.dtheta, wtheta,
+            q = x.q, dq = x.dq, wq, CO2 = x.CO2, dCO2 = x.dCO2),
         WindState{T}(; u = x.u, du = x.du, v = x.v, dv = x.dv),
         RadiationState{T}(; Q = x.Q, cc = x.cc),
         SurfaceLayerState{T}(; ustar = x.ustar, thetasurf = x.theta),

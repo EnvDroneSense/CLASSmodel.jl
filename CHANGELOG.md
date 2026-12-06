@@ -98,6 +98,8 @@ An entry outside "Changes to model results" leaves results unchanged.
 - The slider ranges of `a`, `wsat`, `wfc` and `wwilt` in `input_info` include the soil presets.
 - Every entry of `input_info` has the keys `title`, `unit`, `symbol`, `min`, `max` and `options`,
   with `nothing` where one does not apply.
+- The package precompiles a default run and a run with all components (new dependency `PrecompileTools`). The first `run_model` call takes 0.05 s instead of 5 s.
+- A step allocates no memory for the prescribed fluxes: `step!` of a run with all components went from 704 to 0 bytes.
 
 ### Fixes
 
