@@ -52,6 +52,10 @@ Version 0.3.0 was never tagged or registered: its changes (below) ship with 1.0.
   blown-up run, for example `dt` too large for the surface heat flux), and when the CO2 of the
   mixed layer is below -2 times the compensation point with A-Gs. Before, the run ended in a bare
   `DomainError` from a power or from `E1`, or gave `NaN`.
+- `run_model` also throws a `DomainError` when the mixed layer reaches the top of the atmosphere
+  (no pressure left, for example a shear entrainment that blows up) and when the wind is not
+  finite (for example `dt` too large for the surface friction of a thin layer). Before, the run
+  ended in a bare `DomainError` from a power in the radiation, or gave `Inf` and `NaN`.
 - `ModelInput` rejects a species with `C + dC < 0`.
 - `run_model` throws a `DomainError` when the mixed layer becomes thinner than 10 m, for example
   through subsidence at night or the cloud mass flux of a saturated top. Before, `h` went below

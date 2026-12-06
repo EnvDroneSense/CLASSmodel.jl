@@ -68,6 +68,20 @@ using CLASSmodel: esat, desat, init_model, step!
         @test s.t == 3 && s.mixed_layer.h ≈ run_model(y).h[4]
     end
 
+    @testset "unstable runs end in a DomainError" begin
+        # surface friction of a thin layer: Cm * ueff * dt / h above 2, the wind grows
+        x = ModelInput(;
+            runtime = 14400, dt = 120, h = 74, u = -20, v = -17, z0m = 2, z0h = 2,
+            sw_sl = true, sw_wind = true, sw_rad = true)
+        @test_throws "wind is not finite" run_model(x)
+        # a shear entrainment that blows up lifts h past the top of the atmosphere
+        x = ModelInput(;
+            runtime = 4500, dt = 60, h = 116, u = 18.7, v = 18.8, z0m = 2, z0h = 2,
+            dtheta = 1.2, sw_sl = true, sw_ls = true, sw_wind = true, sw_shearwe = true,
+            sw_rad = true)
+        @test_throws "top of the atmosphere" run_model(x)
+    end
+
     @testset "step! does not allocate" begin
         # a flux shape, Segments, wind and clouds: the abstract field type must not box the call
         x = ModelInput(; runtime = 3600, sw_sl = true, sw_rad = true, sw_wind = true,

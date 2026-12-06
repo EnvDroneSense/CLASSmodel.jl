@@ -192,6 +192,10 @@ function integrate_mixed_layer!(s::ModelState)
     ml.h < H_MIN && throw(DomainError(ml.h,
         "the mixed layer is thinner than $H_MIN m at t = $(s.t * dt) s: it shrinks " *
         "through subsidence or a cloud mass flux that exceeds the entrainment"))
+    x.Ps - s.constants.rho * s.constants.g * ml.h > 0 || throw(DomainError(ml.h,
+        "the mixed layer reaches the top of the atmosphere (h = $(ml.h) m, no pressure left) " *
+        "at t = $(s.t * dt) s: the run is unstable, for example a shear entrainment that " *
+        "blows up or a layer that grows without a limit"))
     ml.theta += dt * ml.thetatend
     ml.theta > 0 || throw(DomainError(ml.theta,
         "the mixed-layer temperature is not above 0 K at t = $(s.t * dt) s: the run is " *
@@ -212,6 +216,10 @@ function integrate_mixed_layer!(s::ModelState)
         w.du += dt * w.dutend
         w.v += dt * w.vtend
         w.dv += dt * w.dvtend
+        isfinite(w.u) && isfinite(w.v) || throw(DomainError(hypot(w.u, w.v),
+            "the wind is not finite at t = $(s.t * dt) s: the run is unstable, for example " *
+            "a time step that is too large for the surface friction of a thin layer " *
+            "(Cm * ueff * dt / h above 2)"))
     end
     return s
 end
