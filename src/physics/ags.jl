@@ -44,9 +44,10 @@ end
 
 Surface resistance `rs` for moisture from the CO2 assimilation of the canopy (A-Gs), and
 the surface CO2 fluxes: assimilation `wCO2A`, soil respiration `wCO2R` and their sum
-`wCO2`, in ppm m s-1. Uses the aerodynamic resistance `ra`, the incoming shortwave
-radiation and the skin temperature `Ts` of the previous step. The leaf temperature is
-`thetasurf`, or `theta` without `sw_sl`.
+`wCO2`, in ppm m s-1. Uses `ra` and the incoming shortwave radiation of the current step and
+the skin temperature `Ts` of the previous step. With `sw_curad` the shortwave radiation holds the
+cloud cover of the previous step, while the output `cc` is the cover of the current step. The leaf
+temperature is `thetasurf`, or `theta` without `sw_sl`.
 """
 function ags!(s::ModelState)
     x, c, p, ml, sl, ls = s.input, s.constants, s.plant, s.mixed_layer, s.surface_layer,

@@ -20,7 +20,27 @@ const SPECIES_WC0 = float.([
 """
     PhysicalConstants{T}(; kwargs...)
 
-Physical constants of the model, with the usual values as defaults.
+Physical constants of the model. Give a keyword to replace a default.
+
+| Field | Default | Unit | Meaning |
+|:------|:--------|:-----|:--------|
+| `Lv` | 2.5e6 | J kg-1 | heat of vaporization |
+| `cp` | 1005 | J kg-1 K-1 | specific heat of dry air |
+| `rho` | 1.2 | kg m-3 | density of air |
+| `k` | 0.4 | - | Von Karman constant |
+| `g` | 9.81 | m s-2 | gravity acceleration |
+| `Rd` | 287 | J kg-1 K-1 | gas constant for dry air |
+| `bolz` | 5.67e-8 | W m-2 K-4 | Stefan-Boltzmann constant |
+| `rhow` | 1000 | kg m-3 | density of water |
+| `S0` | 1368 | W m-2 | solar constant |
+| `mco2` | 44 | g mol-1 | molecular weight of CO2 |
+| `mair` | 28.9 | g mol-1 | molecular weight of air |
+| `nuco2q` | 1.6 | - | ratio of the molecular viscosity of water to that of CO2 |
+| `Cw` | 0.0016 | - | constant of the water stress correction of soil respiration |
+| `wmax` | 0.55 | - | upper reference value of soil water |
+| `wmin` | 0.005 | - | lower reference value of soil water |
+| `R10` | 0.23 | mg CO2 m-2 s-1 | respiration at 10 C |
+| `E0` | 53.3e3 | J mol-1 | activation energy of the soil respiration |
 """
 Base.@kwdef struct PhysicalConstants{T <: Real}
     Lv::T = 2.5e6           # heat of vaporization [J kg-1]
@@ -39,7 +59,7 @@ Base.@kwdef struct PhysicalConstants{T <: Real}
     wmax::T = 0.55          # upper reference value of soil water [-]
     wmin::T = 0.005         # lower reference value of soil water [-]
     R10::T = 0.23           # respiration at 10 C [mg CO2 m-2 s-1]
-    E0::T = 53.3e3          # activation energy [J kmol-1]
+    E0::T = 53.3e3          # activation energy [J mol-1]
 end
 PhysicalConstants(args...) = PhysicalConstants{Float64}(args...)
 
@@ -49,10 +69,27 @@ PhysicalConstants(args...) = PhysicalConstants{Float64}(args...)
 
 Parameters of the A-Gs scheme: the values of the plant type `plant` (`:c3` or `:c4`), with each
 keyword in place of the value of that name, as in `AGsParameters(:c3; gmin = 1e-3)`.
+
+| Field | `:c3` | `:c4` | Unit | Meaning |
+|:------|:------|:------|:-----|:--------|
+| `c3c4` | | | - | plant type of the values, must equal the input `c3c4` |
+| `CO2comp298` | 68.5 | 4.3 | mg kg-1 | CO2 compensation concentration at 298 K |
+| `Q10CO2` | 1.5 | 1.5 | - | Q10 of the CO2 compensation concentration |
+| `gm298` | 7.0 | 17.5 | mm s-1 | mesophyll conductance at 298 K |
+| `Ammax298` | 2.2 | 1.7 | mg m-2 s-1 | maximal primary productivity at 298 K |
+| `Q10gm` | 2.0 | 2.0 | - | Q10 of the mesophyll conductance |
+| `T1gm`, `T2gm` | 278, 301 | 286, 309 | K | lower and upper reference temperature of the mesophyll conductance |
+| `Q10Am` | 2.0 | 2.0 | - | Q10 of the maximal primary productivity |
+| `T1Am`, `T2Am` | 281, 311 | 286, 311 | K | lower and upper reference temperature of the maximal primary productivity |
+| `f0` | 0.89 | 0.85 | - | maximum value of Cfrac |
+| `ad` | 0.07 | 0.15 | kPa-1 | regression coefficient of Cfrac |
+| `alpha0` | 0.017 | 0.014 | mg J-1 | initial low light conditions |
+| `Kx` | 0.7 | 0.7 | - | extinction coefficient of PAR |
+| `gmin` | 0.25e-3 | 0.25e-3 | m s-1 | cuticular (minimum) conductance |
 """
 Base.@kwdef struct AGsParameters{T <: Real}
     c3c4::Symbol    # plant type of the values, must equal the input `c3c4`
-    CO2comp298::T   # CO2 compensation concentration [mg m-3]
+    CO2comp298::T   # CO2 compensation concentration [mg kg-1], times rho in the model
     Q10CO2::T       # parameter of the CO2 compensation concentration [-]
     gm298::T        # mesophyll conductance at 298 K [mm s-1]
     Ammax298::T     # maximal primary productivity [mg m-2 s-1]
@@ -108,8 +145,10 @@ own copies of the vectors. Do not change them: make a new input.
 | land surface | `ls_type`, `c3c4`, `c_beta`, soil (`wg`, `w2`, `Tsoil`, `T2`, `a`, `b`, `p`, `CGsat`, `wsat`, `wfc`, `wwilt`, `C1sat`, `C2ref`), vegetation (`LAI`, `gD`, `rsmin`, `rssoilmin`, `alpha`, `cveg`, `Wmax`, `Wl`), `Ts`, `Lambda` |
 | cumulus | `dz_h` |
 
-Notes: `wtheta`, `wq`, `wCO2` and each entry of `wC` take a number or a [`FluxShape`](@ref). The `gamma*` fields
-take a number or [`Segments`](@ref). `wCO2` is in mg CO2 m-2 s-1. With `dtheta = 0`, `beta = 0`
+Notes: `wtheta`, `wq`, `wCO2` and each entry of `wC` take a number or a [`FluxShape`](@ref). `gammatheta`,
+`gammaq`, `gammaCO2`, `gammau` and `gammav` take a number or [`Segments`](@ref); `gammaC` and the `adv*`
+fields take numbers only. `lon` is positive east, so the default -4.93 is west of Greenwich
+(the value of modelpy). `wCO2` is in mg CO2 m-2 s-1. With `dtheta = 0`, `beta = 0`
 and `dq = 0` the mixed layer grows by encroachment (not with `sw_cu`): it has no inversion and
 the jump is `gammatheta * h`. Use [`soil_preset`](@ref) and [`surface_preset`](@ref) for preset
 parameter sets. See the switches and chemistry pages.
@@ -213,14 +252,14 @@ Base.@kwdef struct ModelInput{T <: Real}
     b::T = 4.90                 # Clapp and Hornberger retention curve parameter b [-]
     p::T = 4                    # Clapp and Hornberger retention curve parameter p [-]
     CGsat::T = 3.56e-6          # saturated soil conductivity for heat [K m2 J-1]
-    wsat::T = 0.472             # saturated volumetric water content [-]
-    wfc::T = 0.323              # volumetric water content at field capacity [-]
-    wwilt::T = 0.171            # volumetric water content at wilting point [-]
+    wsat::T = 0.472             # saturated volumetric water content [m3 m-3]
+    wfc::T = 0.323              # volumetric water content at field capacity [m3 m-3]
+    wwilt::T = 0.171            # volumetric water content at wilting point [m3 m-3]
     C1sat::T = 0.132            # force-restore coefficient C1 at saturation [-]
     C2ref::T = 1.8              # force-restore coefficient C2 at reference [-]
     c_beta::T = 0               # curvature of the plant water-stress factor (0..1) [-]
     LAI::T = 2                  # leaf area index [-]
-    gD::T = 0                   # correction factor of transpiration for VPD [-]
+    gD::T = 0                   # correction factor of transpiration for VPD [hPa-1]
     rsmin::T = 110              # minimum resistance of transpiration [s m-1]
     rssoilmin::T = 50           # minimum resistance of soil evaporation [s m-1]
     alpha::T = 0.25             # surface albedo [-]

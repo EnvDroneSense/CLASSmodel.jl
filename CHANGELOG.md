@@ -16,7 +16,10 @@ these sections, in this order, and leaves out the empty ones:
 
 An entry outside "Changes to model results" leaves results unchanged.
 
-## [Unreleased]
+## [1.0.0] - YYYY-MM-DD
+
+Version 0.3.0 was never tagged or registered: its changes (below) ship with 1.0.0. From
+0.2.0, read both sections. The API stability rules are on the API page of the docs.
 
 ### Breaking changes
 
@@ -49,6 +52,19 @@ An entry outside "Changes to model results" leaves results unchanged.
 - The rate constants of `:constant`, `:arrhenius` and `:power` take their units from the order of
   the reaction, the sum of its input coefficients. A custom scheme that scales `A` to compensate
   has to drop the factor.
+
+Renames of this version (old name to new name):
+
+| Old | New |
+|:----|:----|
+| `soil(name)` | `soil_preset(name)` |
+| `surface(name)` | `surface_preset(name)` |
+| `Table(values; interval)` | `Interpolated(values; interval)` |
+| `AGsParameters(C3())`, `AGsParameters(C4())` | `AGsParameters(:c3)`, `AGsParameters(:c4)` |
+| `PlantType`, `C3`, `C4` | removed: use the symbols `:c3` and `:c4` |
+| output column `dz` | `dz_h` |
+| output column `zlcl` | `lcl` |
+| `PhysicalConstants.Rv` | removed (no effect) |
 
 ### Changes to model results
 
@@ -96,6 +112,7 @@ An entry outside "Changes to model results" leaves results unchanged.
 
 - `ModelInput`, `Segments`, `Interpolated` and `Reaction` compare by value with `==` and `hash`.
 - The slider ranges of `a`, `wsat`, `wfc` and `wwilt` in `input_info` include the soil presets.
+- The unit of `gD` in `input_info` is `hPa-1` (it was `-`).
 - Every entry of `input_info` has the keys `title`, `unit`, `symbol`, `min`, `max` and `options`,
   with `nothing` where one does not apply.
 - The package precompiles a default run and a run with all components (new dependency `PrecompileTools`). The first `run_model` call takes 0.05 s instead of 5 s.
@@ -114,13 +131,28 @@ An entry outside "Changes to model results" leaves results unchanged.
 ### Documentation
 
 - The API page states which parts of the API are stable, and documents `CLASSmodel.flux`.
+- The page "Known limits" lists the behaviour that the model keeps from modelpy and the C++ code.
+- The docstrings of `PhysicalConstants` and `AGsParameters` have a table of the fields, defaults
+  and units. The units of `E0` (J mol-1), `CO2comp298` (mg kg-1), `gD` (hPa-1), `wsat`, `wfc`
+  and `wwilt` (m3 m-3) are corrected.
+- The docstring of `Reaction` gives the formula of every form, the constants that it uses and the
+  special species names. The docstring of `ModelInput` says that `gammaC` and the `adv*` fields
+  take numbers only, and that `lon` is positive east.
+- The docstrings of `step!`, `run_model` and `ags!` say which values belong to which time.
+- The chemistry page says that `H2O` follows `q` and how the cloud cover reduces the photolysis.
+- The README gives the minimum Julia version and a "Citing" section; `CITATION.cff` is new.
 
 ### Tools and tests
 
+- CI also tests the current Julia release (`'1'`). CompatHelper is removed: Dependabot updates the
+  compat entries. `CONTRIBUTING.md` has a release list, a corrected "Add an output" recipe and the
+  command to install JuliaFormatter 1. The docs environment accepts CLASSmodel 1.
 - The tests compare a few rows of five cases with stored modelpy output, and the chemistry (reaction
   table, nitrogen balance, rate constants and two runs) with stored numbers of the C++ CLASS model.
 
 ## [0.3.0] - 2026-11-21
+
+Not released: there is no tag and no registry entry. These changes are part of 1.0.0.
 
 ### Breaking changes
 
@@ -134,11 +166,14 @@ An entry outside "Changes to model results" leaves results unchanged.
   `wCO2` or an entry of `wC` a `FluxShape` instead: `sw_wtheta = true` with `sinperiod = P`
   becomes `wtheta = Sine(wtheta; period = P)`, and `sw_wC` 2 becomes `Sun(wC)`.
 
+### Changes to model results
+
+- The output columns `qsat`, `e` and `esat` have values in runs without `sw_ls`. Before, they were `NaN`.
+
 ### Features
 
 - `soil(name)` and `surface(name)` give the soil and vegetation parameters of the CLASS model GUI as
   keywords: `ModelInput(; soil(:sand)..., surface(:maize)...)`.
-- The output columns `qsat`, `e` and `esat` have values in runs without `sw_ls`. Before, they were `NaN`.
 - `Reaction` is exported: a user can give `reactions` a scheme of their own. Its `form` is a symbol such as
   `:photolysis` or `:arrhenius`. `ModelInput` checks the reactions, finite flux shapes and `Segments`, and
   `gammatheta > 0` in a run without an inversion.

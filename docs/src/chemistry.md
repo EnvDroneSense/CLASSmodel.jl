@@ -61,10 +61,14 @@ The output has two extra columns: `phi`, the photostationary state of NO, NO2 an
 `k_r05`, the NO2 photolysis rate [s-1]. Both find the reactions `:r05` and `:r21` by name. They
 are `NaN` without `sw_chem` and when the scheme does not have them.
 
+With `sw_chem`, `H2O` is set from `q` in the mixed layer and the free troposphere. Its input
+`C`, `dC` and `wC` are ignored. Clouds reduce the photolysis by the factor `1 - 0.5 cc`. The cloud
+cover `cc` is the input `cc`, or `min(2 ac, 1)` with `sw_curad`. With `sw_cu` and no `sw_curad`
+the input `cc` is used (the C++ model uses 0).
+
 `C` and `C + dC` must not be negative. Transport can still make a species negative during a run.
 The solver then clips it to zero, which adds mass, and warns once. With `sw_chem_constant` off, a
-negative humidity counts as zero in the chemistry. The photolysis uses a cloud cover of at most
-1, also when `sw_curad` gives more.
+negative humidity counts as zero in the chemistry.
 
 ```@example quickstart
 x = ModelInput(; runtime = 3600, sw_chem = true)

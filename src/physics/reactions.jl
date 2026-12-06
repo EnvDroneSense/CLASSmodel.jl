@@ -5,22 +5,30 @@
     Reaction(name, form, inputs, outputs, k)
 
 One reaction of the chemistry. `inputs` and `outputs` map a species to its coefficient (at
-most two inputs). `k` holds the constants A to G of the rate, which `form` selects. `T` is the
-temperature [K]. A photolysis rate is in s-1. For the other forms `A` is in molecule-based
-units, and the model converts the rate to ppb. For `:constant`, `:arrhenius` and `:power` the
-order `n` is the sum of the input coefficients and `A` is in (cm3 molecule-1)^(n-1) s-1.
+most two inputs). `k` holds the constants A to G of the rate, which `form` selects; a form
+ignores the letters it does not use. `T` is the temperature [K]. A photolysis rate is in s-1.
+For the other forms the constants are in molecule-based units (cm3 molecule-1 s-1), and the
+model converts the rate to ppb-1 s-1 with `conv`, the molecules cm-3 per ppb at the pressure and
+temperature of the layer. For `:constant`, `:arrhenius` and `:power` the order `n` is the sum of
+the input coefficients and the rate is multiplied by `conv^(n - 1)`: `A` of a first-order
+reaction is in s-1.
 
 With `sw_chem` the names must be unique, the constants and coefficients finite, the input
 coefficients at least 1, `A >= 0`, and `B > 0` for `:power`.
 
 | `form` | rate constant |
 |:-------|:--------------|
-| `:photolysis` | `cloud * A exp(B / cos(zenith))`, zero at night |
-| `:constant` | `A` |
-| `:arrhenius` | `A exp(B / T)` |
-| `:falloff`, `:decomposition` | pressure fall-off from `A` to `G` (two-body, and the decomposition of N2O5) |
-| `:ho2` | HO2 + HO2, with a water term |
-| `:power` | `A (T / B)^C exp(D / T)` |
+| `:photolysis` | `cloud * A exp(B / cos(zenith))`, zero at night; uses `A`, `B` |
+| `:constant` | `A conv^(n - 1)`; uses `A` |
+| `:arrhenius` | `A exp(B / T) conv^(n - 1)`; uses `A`, `B` |
+| `:falloff` | `k1 k2 / (k1 + k2) G conv`, with `k1 = A (T / 300)^B exp(C / T) conv 1e9` and `k2 = D (T / 300)^E exp(F / T)`; uses `A` to `G` |
+| `:decomposition` | the same without the last `conv` |
+| `:ho2` | `(k1 + k2) (1 + k3)`, with `k1 = A exp(B / T) conv`, `k2 = C exp(D / T) conv^2 1e9` and `k3 = E exp(F / T) conv [H2O]`; `[H2O]` is the water in ppb; uses `A` to `F` |
+| `:power` | `A (T / B)^C exp(D / T) conv^(n - 1)`; uses `A` to `D` |
+
+The species `N2`, `O2`, `H2O` and `Product` are never solved. `H2O` is set from `q`, so its input
+`C`, `dC` and `wC` have no effect, and `Product` does not collect the products of any reaction.
+`phi` and `k_r05` look for the names `:r05` and `:r21`, and for the species `NO`, `NO2` and `O3`.
 
 The input `reactions` of `ModelInput` is a vector of these. The default is
 [`CLASSmodel.REACTIONS`](@ref). `phi` and `k_r05` in the output use the reactions `:r05` and

@@ -20,6 +20,7 @@ makedocs(;
         "Inputs" => "inputs.md",
         "Outputs" => "outputs.md",
         "Running the model" => "running.md",
+        "Known limits" => "limits.md",
         "API" => "api.md"
     ]
 )

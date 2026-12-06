@@ -6,7 +6,8 @@ using CLASSmodel
 
 ## Switches
 
-Only `sw_ml` is on by default. Switch the other components on in the input.
+Only `sw_ml` is on by default among the components. Switch the others on in the input. The
+chemistry switches `sw_chem_constant` and `sw_photo_constant` are also on by default.
 
 | Switch | Component |
 |:-------|:----------|
@@ -40,7 +41,8 @@ minimum(out.wCO2A)
 
 With `dtheta = 0`, `beta = 0` and `dq = 0` there is no inversion. The mixed layer then grows into
 the stable air above it, with `we = w'thetav' / (gammatheta h)`. With a constant `gammatheta` the
-height follows `h^2 = h0^2 + 2 wtheta t / gammatheta`. `sw_cu` does not allow it.
+height follows `h^2 = h0^2 + 2 wtheta t / gammatheta` when `wq = 0`; with moisture flux
+the layer grows faster. `sw_cu` does not allow it.
 
 ```@example quickstart
 x = ModelInput(; runtime = 3600, beta = 0, dtheta = 0, dq = 0, wq = 0)

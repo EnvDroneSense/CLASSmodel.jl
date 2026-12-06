@@ -40,7 +40,9 @@ end
     step!(s::ModelState)
 
 Advance the model by one time step: compute the components, then integrate the
-land surface, the mixed layer and the chemistry. The diagnostics of the step are left in `s`.
+land surface, the mixed layer and the chemistry. After the call the prognostic values
+(`h`, `theta`, `q`, the species, ...) are at the new time `s.t`, while the fluxes and the
+diagnostics are still those of the old time. `step!` does not stop at `runtime`.
 """
 function step!(s::ModelState)
     compute!(s)
@@ -53,7 +55,9 @@ end
         progress_every = 100) -> ModelOutput
 
 Run the model for `floor(runtime / dt)` steps (round-off in the quotient does not lose a step)
-and return the time series. Each row holds the state before the time step is integrated. The columns are the base variables, then one
+and return the time series. Each row holds the state before the time step is integrated; row 1
+is stored after a second compute at `t = 0`, so `ra` and `L` differ from the `init_model` state
+when `sw_sl` is on. The columns are the base variables, then one
 mixing ratio [ppb] for each name in `input.species` (see [`ModelOutput`](@ref)). `constants`
 and `plant` go to [`init_model`](@ref). With `ls_type = :ags` it throws a `DomainError`
 when the vapor pressure deficit is above `f0 / ad` (C3 12.7 kPa, C4 5.7 kPa), and a

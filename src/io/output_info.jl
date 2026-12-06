@@ -89,6 +89,11 @@ const OUTPUT_NAMES = keys(VARIABLE_INFO)
 
 Title, unit and symbol of the output variable `name`. A dimensionless variable has unit `"-"`.
 A name in `species` (the species of a scheme) is a mixing ratio in ppb.
+
+```jldoctest
+julia> variable_info(:h)
+(title = "Boundary-layer height", unit = "m", symbol = "h")
+```
 """
 function variable_info(name::Symbol; species = SPECIES)
     haskey(BASE_INFO, name) && return BASE_INFO[name]
