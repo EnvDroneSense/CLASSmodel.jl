@@ -1,20 +1,28 @@
 cff-version: 1.2.0
-message: "If you use this software, please cite it as below, and cite the CLASS book in the references."
+message: "If you use this software, please cite it as below. Please also cite the CLASS book listed under references."
 title: "CLASSmodel.jl"
 abstract: "A Julia implementation of CLASS, the Chemistry Land-surface Atmosphere Soil Slab model: a mixed-layer model of the convective boundary layer coupled to a land surface, with gas-phase chemistry."
 type: software
 authors:
   - family-names: "Struys"
     given-names: "Thomas"
+    orcid: "https://orcid.org/0009-0001-8571-7902"
 repository-code: "https://github.com/EnvDroneSense/CLASSmodel.jl"
 url: "https://EnvDroneSense.github.io/CLASSmodel.jl/stable/"
 license: GPL-3.0-or-later
 version: "1.0.0"
+date-released: "YYYY-MM-DD"
+keywords:
+  - boundary layer
+  - mixed-layer model
+  - atmospheric chemistry
+  - land-atmosphere interaction
+  - Julia
 references:
   - type: book
     title: "Atmospheric Boundary Layer: Integrating Air Chemistry and Land Interactions"
     authors:
-      - family-names: "Vila-Guerau de Arellano"
+      - family-names: "Vilà-Guerau de Arellano"
         given-names: "Jordi"
       - family-names: "van Heerwaarden"
         given-names: "Chiel C."
@@ -25,3 +33,4 @@ references:
     publisher:
       name: "Cambridge University Press"
     year: 2015
+    doi: "10.1017/CBO9781316117422"
