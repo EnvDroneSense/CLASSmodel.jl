@@ -44,8 +44,10 @@ end
 
 Surface resistance `rs` for moisture from the CO2 assimilation of the canopy (A-Gs), and
 the surface CO2 fluxes: assimilation `wCO2A`, soil respiration `wCO2R` and their sum
-`wCO2`, in ppm m s-1. Uses the aerodynamic resistance `ra`, the incoming shortwave
-radiation and the surface temperature of the previous step.
+`wCO2`, in ppm m s-1. Uses `ra` and the incoming shortwave radiation of the current step and
+the skin temperature `Ts` of the previous step. With `sw_curad` the shortwave radiation holds the
+cloud cover of the previous step, while the output `cc` is the cover of the current step. The leaf
+temperature is `thetasurf`, or `theta` without `sw_sl`.
 """
 function ags!(s::ModelState)
     x, c, p, ml, sl, ls = s.input, s.constants, s.plant, s.mixed_layer, s.surface_layer,
@@ -54,8 +56,9 @@ function ags!(s::ModelState)
     f = mg_to_ppm(c)
 
     # CO2 compensation concentration and mesophyll conductance
-    CO2comp = p.CO2comp298 * rho * p.Q10CO2^(0.1 * (sl.thetasurf - 298))
-    gm = q10_response(p.gm298, p.Q10gm, p.T1gm, p.T2gm, sl.thetasurf) / 1000   # [m s-1]
+    Tleaf = x.sw_sl ? sl.thetasurf : ml.theta   # thetasurf is only set with the surface layer
+    CO2comp = p.CO2comp298 * rho * p.Q10CO2^(0.1 * (Tleaf - 298))
+    gm = q10_response(p.gm298, p.Q10gm, p.T1gm, p.T2gm, Tleaf) / 1000   # [m s-1]
 
     # CO2 concentration inside the leaf
     fmin0 = p.gmin / c.nuco2q - 1 / 9 * gm
@@ -64,13 +67,13 @@ function ags!(s::ModelState)
     D0 = (p.f0 - fmin) / p.ad
     cfrac = p.f0 * (1 - (Ds / D0)) + fmin * (Ds / D0)
     cfrac < 0 && throw(DomainError(Ds,
-        "A-gs: vapour pressure deficit $Ds kPa is above f0/ad = $(p.f0 / p.ad) kPa, " *
+        "A-Gs: vapor pressure deficit $Ds kPa is above f0/ad = $(p.f0 / p.ad) kPa, " *
         "so ci falls below the CO2 compensation point"))
     co2abs = ml.CO2 / f   # ppm to mg CO2 m-3
     ci = cfrac * (co2abs - CO2comp) + CO2comp
 
     # maximal gross assimilation, with the effect of soil moisture stress
-    Ammax = q10_response(p.Ammax298, p.Q10Am, p.T1Am, p.T2Am, sl.thetasurf)
+    Ammax = q10_response(p.Ammax298, p.Q10Am, p.T1Am, p.T2Am, Tleaf)
     betaw = clamp((x.w2 - x.wwilt) / (x.wfc - x.wwilt), 1e-3, 1)
     if x.c_beta == 0
         fstr = betaw
@@ -89,22 +92,28 @@ function ags!(s::ModelState)
 
     # upscaling from leaf to canopy: net CO2 uptake and canopy conductance
     y = alphac * p.Kx * PAR / (Am + Rdark)
+    # alphac and Am share their sign unless the CO2 is below -2 CO2comp, a negative concentration
+    y < 0 && throw(DomainError(ml.CO2,
+        "A-Gs: the CO2 of the mixed layer is $(ml.CO2) ppm, a negative concentration " *
+        "below -2 times the compensation point, so the canopy integral has no value"))
     An = (Am + Rdark) * (1 - 1 / (p.Kx * x.LAI) * (E1(y * exp(-p.Kx * x.LAI)) - E1(y)))
     a1 = 1 / (1 - p.f0)
     Dstar = D0 / (a1 * (p.f0 - fmin))
+    # 1 + Ds / Dstar is negative for dew below -Dstar: at least 0.1 keeps rs positive
     gcco2 = x.LAI *
-            (p.gmin / c.nuco2q + a1 * fstr * An / ((co2abs - CO2comp) * (1 + Ds / Dstar)))
+            (p.gmin / c.nuco2q +
+             a1 * fstr * An / ((co2abs - CO2comp) * max(1 + Ds / Dstar, 0.1)))
 
     # surface resistance for moisture and CO2, and the net CO2 flux into the plant
-    ls.rs = 1 / (1.6 * gcco2)
+    ls.rs = 1 / (c.nuco2q * gcco2)
     rsCO2 = 1 / gcco2
-    An = -(co2abs - ci) / (sl.ra + rsCO2)
+    Anet = -(co2abs - ci) / (sl.ra + rsCO2)
 
     # soil respiration
     fw = c.Cw * c.wmax / (ls.wg + c.wmin)
     Resp = c.R10 * (1 - fw) * exp(c.E0 / (283.15 * 8.314) * (1 - 283.15 / ls.Tsoil))
 
-    ml.wCO2A = An * f
+    ml.wCO2A = Anet * f
     ml.wCO2R = Resp * f
     ml.wCO2 = ml.wCO2A + ml.wCO2R
     return nothing

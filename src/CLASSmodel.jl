@@ -15,7 +15,8 @@
     CLASSmodel
 
 CLASS, the Chemistry Land-surface Atmosphere Soil Slab model: a mixed-layer model of the
-convective boundary layer coupled to a land surface.
+convective boundary layer coupled to a land surface. This package combines features of modelpy
+(Python), the C++ GUI model modelgui and MXLCH (Fortran).
 
 ```julia
 using CLASSmodel
@@ -27,13 +28,20 @@ For a run step by step use [`init_model`](@ref) and [`step!`](@ref).
 """
 module CLASSmodel
 
-export ModelInput, PhysicalConstants, AGsParameters, PlantType, C3, C4, validate
+export ModelInput, soil_preset, surface_preset, PhysicalConstants, AGsParameters, validate
 export ModelOutput, run_model, mixed_layer_profile, variable_info, input_info
 export ModelState, init_model, step!
+export FluxShape, Sine, Cosine, Block, Interpolated, Sun, Deposition, Segments, Reaction
+# 1.10 cannot parse `public`
+VERSION >= v"1.11" && eval(Expr(:public, :flux, :SPECIES, :REACTIONS))
 
+include("physics/thermo.jl")
+include("io/lapse.jl")
+include("io/fluxes.jl")
+include("physics/reactions.jl")
 include("io/input.jl")
 include("io/input_info.jl")
-include("physics/reactions.jl")
+include("io/presets.jl")
 include("core/state.jl")
 include("physics/mixed_layer.jl")
 include("physics/radiation.jl")
@@ -42,8 +50,18 @@ include("physics/ags.jl")
 include("physics/land_surface.jl")
 include("physics/cumulus.jl")
 include("physics/chemistry.jl")
-include("io/output.jl")
 include("io/output_info.jl")
+include("io/output.jl")
 include("core/model.jl")
+
+using PrecompileTools: @compile_workload
+
+# Compile a default run and a run with all components, so the first call is fast.
+@compile_workload begin
+    run_model(ModelInput(; runtime = 120, dt = 60))
+    run_model(ModelInput(;
+        runtime = 120, dt = 60, sw_rad = true, sw_sl = true, sw_ls = true,
+        sw_cu = true, sw_chem = true))
+end
 
 end
