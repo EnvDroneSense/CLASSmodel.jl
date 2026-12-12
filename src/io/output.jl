@@ -132,10 +132,12 @@ function store!(out::ModelOutput, s::ModelState)
     out.phi[i] = s.chemistry.phi
     out.k_r05[i] = s.chemistry.k_r05
 
-    cols = values(out)   # the species are the last columns
-    n = length(s.species.C)
-    for k in 1:n
-        cols[end - n + k][i] = s.species.C[k]
+    # The species are the last columns. `getfield` by position: `values(out)` builds a
+    # tuple of unknown length on every step.
+    C = s.species.C
+    for k in eachindex(C)
+        col = getfield(out, length(BASE_INFO) + k)::typeof(out.t)
+        col[i] = C[k]
     end
     return out
 end

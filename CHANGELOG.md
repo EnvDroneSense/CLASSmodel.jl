@@ -121,6 +121,8 @@ Renames of this version (old name to new name):
 
 ### Changes
 
+- Writing the output of a step is much faster: a run without land surface takes about a
+  quarter of the time it took before.
 - `ModelInput`, `Segments`, `Interpolated` and `Reaction` compare by value with `==` and `hash`.
 - The slider ranges of `a`, `wsat`, `wfc` and `wwilt` in `input_info` include the soil presets.
 - The unit of `gD` in `input_info` is `hPa-1` (it was `-`).
