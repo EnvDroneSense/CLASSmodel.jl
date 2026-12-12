@@ -16,6 +16,7 @@ makedocs(;
     pages = [
         "Home" => "index.md",
         "Using the model" => [
+            "First run" => "using/tutorial.md",
             "Running the model" => "using/running.md",
             "Inputs" => "using/inputs.md",
             "Outputs" => "using/outputs.md"

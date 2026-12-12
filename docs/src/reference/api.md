@@ -4,6 +4,8 @@
 CurrentModule = CLASSmodel
 ```
 
+This page lists every exported name with its docstring, grouped as input, run and output. It also states which parts of the API follow semantic versioning.
+
 ## Module
 
 ```@docs
@@ -14,13 +16,17 @@ CLASSmodel
 
 The version number follows [semantic versioning](https://semver.org) for these parts:
 
-- the exported names and `CLASSmodel.flux`, `CLASSmodel.SPECIES` and `CLASSmodel.REACTIONS`;
-- the keyword constructors;
-- the `ModelState` fields `t`, `input` and the component states (`mixed_layer` to `chemistry`);
-- the fields of a component state that have the name of an output column (the unit can differ).
+- The exported names, and `CLASSmodel.flux`, `CLASSmodel.SPECIES` and `CLASSmodel.REACTIONS`.
+- The keyword constructors.
+- The `ModelState` fields `t`, `input` and the component states (`mixed_layer` to `chemistry`).
+- The fields of a component state that have the name of an output column. The unit can differ.
 
-Other state fields, internal functions, positional constructors and the order of the output
-columns can change in each release. Read a column by its name.
+These parts can change in each release:
+
+- Other state fields.
+- Internal functions.
+- Positional constructors.
+- The order of the output columns. Read a column by its name.
 
 ## Input
 

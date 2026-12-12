@@ -1,7 +1,8 @@
 # Source versions
 
-This page compares the CLASS versions that are related to this package. It shows where
-CLASSmodel.jl has a feature, where it differs, and where it has no feature.
+This page compares the CLASS versions that are related to this package. It shows where CLASSmodel.jl has a feature, where it differs, and where it has no feature.
+
+The tables are grouped by topic. The list [Differences that change results](#Differences-that-change-results) is ranked by effect. For the behaviour that can surprise a user, see [Known limits](limits.md).
 
 ## The versions
 

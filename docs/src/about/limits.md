@@ -1,7 +1,8 @@
 # Known limits
 
-Most of these follow modelpy or the C++ CLASS model on purpose, so that the results agree. A
-change would alter normal results.
+This page lists the places where the model can surprise you. Most of them follow modelpy or the C++ CLASS model on purpose, so that the results agree. A change would alter normal results.
+
+The list is grouped as mixed layer and surface, land surface, chemistry, and API. For the comparison with the other codes, see [Source versions](sources.md).
 
 ## Mixed layer and surface
 

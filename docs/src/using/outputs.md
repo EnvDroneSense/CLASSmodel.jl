@@ -1,14 +1,16 @@
 # Outputs
 
+This page describes the result of `run_model`: its form, the columns, and the mixed-layer profile.
+
 ```@setup quickstart
 using CLASSmodel
 ```
 
 ## Output table
 
-The output is a `NamedTuple` of vectors, so it is also a table in the sense of
-[Tables.jl](https://tables.juliadata.org): `DataFrame(out)` and `CSV.write("run.csv", out)` work
-once those packages are loaded. `out.t` is the time in hours since midnight of the start day.
+The output is a `NamedTuple` of vectors. It is also a table in the sense of [Tables.jl](https://tables.juliadata.org). `DataFrame(out)` and `CSV.write("run.csv", out)` work once those packages are loaded.
+
+`out.t` is the time in hours since midnight of the start day.
 
 ## Output information
 
@@ -33,12 +35,18 @@ Markdown.parse(join(["| Column | Title | Unit |", "|:--|:--|:--|", rows...], "\n
 
 ## Mixed-layer profile
 
-`mixed_layer_profile(input, out, i)` gives the corner points `(z, theta, q)` of the profiles at
-output row `i`. The profile is constant up to `h`, has a jump at `h`, then follows the lapse
-rates of the input up to `ztop` (default `2h`).
+`mixed_layer_profile(input, out, i)` gives the corner points `(z, theta, q)` of the profiles at output row `i`.
+
+The profile is constant up to `h` and has a jump at `h`. Above `h`, it follows the lapse rates of the input up to `ztop` (default `2h`).
 
 ```@example quickstart
 x = ModelInput()
 out = run_model(x)
 mixed_layer_profile(x, out, length(out.t))
 ```
+
+## See also
+
+- [Inputs](inputs.md): the fields that set a run.
+- [Species and chemistry](../model/chemistry.md): the species columns and the `phi` and `k_r05` columns.
+- [API](../reference/api.md): which parts of the output are stable.
