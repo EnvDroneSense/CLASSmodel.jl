@@ -34,3 +34,39 @@ references:
       name: "Cambridge University Press"
     year: 2015
     doi: "10.1017/CBO9781316117422"
+  - type: article
+    title: "The role of boundary layer dynamics on the diurnal evolution of isoprene and the hydroxyl radical over tropical forests"
+    authors:
+      - family-names: "Vilà-Guerau de Arellano"
+        given-names: "Jordi"
+      - family-names: "Patton"
+        given-names: "Edward G."
+      - family-names: "Karl"
+        given-names: "Thomas"
+      - family-names: "van den Dries"
+        given-names: "Kees"
+      - family-names: "Barth"
+        given-names: "Mary C."
+      - family-names: "Orlando"
+        given-names: "John J."
+    journal: "Journal of Geophysical Research"
+    volume: 116
+    issue: "D7"
+    year: 2011
+    doi: "10.1029/2010JD014857"
+  - type: software
+    title: "modelpy"
+    authors: &class_authors
+      - family-names: "Vilà-Guerau de Arellano"
+        given-names: "Jordi"
+      - family-names: "van Heerwaarden"
+        given-names: "Chiel C."
+      - family-names: "van Stratum"
+        given-names: "Bart J. H."
+      - family-names: "van den Dries"
+        given-names: "Kees"
+    repository-code: "https://github.com/classmodel/modelpy"
+  - type: software
+    title: "modelgui"
+    authors: *class_authors
+    repository-code: "https://github.com/classmodel/modelgui"
