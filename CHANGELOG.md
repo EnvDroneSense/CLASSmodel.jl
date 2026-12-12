@@ -16,7 +16,7 @@ these sections, in this order, and leaves out the empty ones:
 
 An entry outside "Changes to model results" leaves results unchanged.
 
-## [1.0.0] - YYYY-MM-DD
+## [1.0.0] - 2026-12-12
 
 Version 0.3.0 was never tagged or registered: its changes (below) ship with 1.0.0. From
 0.2.0, read both sections. The API stability rules are on the API page of the docs.

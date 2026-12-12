@@ -11,7 +11,7 @@ repository-code: "https://github.com/EnvDroneSense/CLASSmodel.jl"
 url: "https://EnvDroneSense.github.io/CLASSmodel.jl/stable/"
 license: GPL-3.0-or-later
 version: "1.0.0"
-date-released: "YYYY-MM-DD"
+date-released: "2026-12-12"
 keywords:
   - boundary layer
   - mixed-layer model
