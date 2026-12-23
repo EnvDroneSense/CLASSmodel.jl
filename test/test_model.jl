@@ -80,6 +80,8 @@ using CLASSmodel: esat, desat, init_model, step!
             dtheta = 1.2, sw_sl = true, sw_ls = true, sw_wind = true, sw_shearwe = true,
             sw_rad = true)
         @test_throws "top of the atmosphere" run_model(x)
+        # a cooling that takes more than the heat of the layer in one step
+        @test_throws "not above 0 K" run_model(ModelInput(; wtheta = -1000))
     end
 
     @testset "step! does not allocate" begin

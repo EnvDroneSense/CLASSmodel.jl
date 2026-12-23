@@ -27,8 +27,9 @@ const SURFACES = (
 
 Soil parameters of `ModelInput` for `name`: `:sandy_loam` (the default of `ModelInput`), `:sand`
 or `:clay`. Use it as `ModelInput(; soil_preset(:sand)...)`. It sets `wsat`, `wfc`, `wwilt`,
-`a`, `b`, `p`, `CGsat`, `C1sat` and `C2ref`, not the soil moisture `wg` and `w2`. An unknown name
-throws an `ArgumentError`.
+`a`, `b`, `p`, `CGsat`, `C1sat` and `C2ref`, not the soil moisture `wg` and `w2`. For `:clay`, set
+these too: their default 0.21 is below its wilting point 0.335. An unknown name throws an
+`ArgumentError`.
 """
 soil_preset(name::Symbol) = preset(SOILS, name, "soil")
 

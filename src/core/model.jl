@@ -56,8 +56,8 @@ end
 
 Run the model for `floor(runtime / dt)` steps (round-off in the quotient does not lose a step)
 and return the time series (see [`ModelOutput`](@ref)). Each row holds the state before the
-time step is integrated; row 1 is stored after a second compute at `t = 0`, so `ra` and `L`
-differ from the `init_model` state when `sw_sl` is on. `constants` and `plant` go to
+time step is integrated; row 1 is stored after a second compute at `t = 0`, so `ra` (with
+`sw_ls`) and `L` (with `sw_sl`) differ from the `init_model` state. `constants` and `plant` go to
 [`init_model`](@ref). It throws a `DomainError` when the mixed layer becomes thinner than 10 m,
 when the mixed-layer temperature is not above 0 K, when the mixed layer reaches the top of the
 atmosphere (no pressure left) or the wind is not finite (unstable runs), or with

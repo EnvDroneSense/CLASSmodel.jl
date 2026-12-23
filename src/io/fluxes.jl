@@ -158,6 +158,7 @@ end
 Flux of `shape` at the time `t` [s] from the start of the run, which is the end of the step.
 `c` is the mixed-layer value of the quantity, in the unit of the flux without `m s-1` (for
 `wCO2` in mg CO2 m-3). A number is a constant flux. A new [`FluxShape`](@ref) adds a method.
+The method must return the number type of the input, for example with `oftype(c, value)`.
 """
 flux(v::Real, x, t, c) = v
 function flux(f::Sine, x, t, c)

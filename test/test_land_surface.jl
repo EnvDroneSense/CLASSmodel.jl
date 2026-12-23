@@ -9,6 +9,13 @@
     # the fluxes are the ones the mixed layer sees
     @test out.wtheta ≈ out.H ./ (1.2 * 1005)
     @test out.wq ≈ out.LE ./ (1.2 * 2.5e6)
+    # other constants reach the fluxes and the lifting condensation level
+    c = PhysicalConstants(; Lv = 2.4e6, cp = 1100, rho = 1.0, g = 9.0)
+    out = run_model(ModelInput(; x...); constants = c)
+    @test out.Q≈out.H + out.LE + out.G rtol=1e-9
+    @test out.wtheta ≈ out.H ./ (c.rho * c.cp) && out.wq ≈ out.LE ./ (c.rho * c.Lv)
+    T_lcl = out.theta[1] - c.g / c.cp * out.lcl[1]
+    @test out.q[1] / CLASSmodel.qsat(T_lcl, 101300 - c.rho * c.g * out.lcl[1])≈1 atol=2e-4
 
     # more leaves give a lower surface resistance; a soil at wilting point blocks transpiration
     rs(; kw...) = run_model(ModelInput(; x..., runtime = 600, kw...)).rs[1]

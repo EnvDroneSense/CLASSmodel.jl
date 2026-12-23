@@ -103,7 +103,7 @@ Base.@kwdef mutable struct LandSurfaceState{T <: Real}
     rs::T = 1e6             # resistance of transpiration [s m-1]
     H::T = NaN              # sensible heat flux [W m-2]
     LE::T = NaN             # evapotranspiration [W m-2]
-    LEliq::T = NaN          # open water evaporation [W m-2]
+    LEliq::T = NaN          # evaporation from wet leaves or, with sw_sea, open water [W m-2]
     LEveg::T = NaN          # transpiration [W m-2]
     LEsoil::T = NaN         # soil evaporation [W m-2]
     LEpot::T = NaN          # potential evaporation [W m-2]

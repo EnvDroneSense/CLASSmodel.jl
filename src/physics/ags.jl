@@ -65,6 +65,7 @@ function ags!(s::ModelState)
     fmin = (-fmin0 + sqrt(fmin0^2 + 4 * p.gmin / c.nuco2q * gm)) / (2 * gm)
     Ds = (esat(ls.Ts) - ml.e) / 1000   # vapor pressure deficit [kPa]
     D0 = (p.f0 - fmin) / p.ad
+    # fmin cancels here and in Dstar: it has no effect on the results
     cfrac = p.f0 * (1 - (Ds / D0)) + fmin * (Ds / D0)
     cfrac < 0 && throw(DomainError(Ds,
         "A-Gs: vapor pressure deficit $Ds kPa is above f0/ad = $(p.f0 / p.ad) kPa, " *
@@ -90,7 +91,7 @@ function ags!(s::ModelState)
     PAR = 0.5 * max(1e-1, s.radiation.Swin * x.cveg)
     alphac = p.alpha0 * (co2abs - CO2comp) / (co2abs + 2 * CO2comp)
 
-    # upscaling from leaf to canopy: net CO2 uptake and canopy conductance
+    # upscaling from leaf to canopy: gross CO2 uptake (Rdark not subtracted) and conductance
     y = alphac * p.Kx * PAR / (Am + Rdark)
     # alphac and Am share their sign unless the CO2 is below -2 CO2comp, a negative concentration
     y < 0 && throw(DomainError(ml.CO2,

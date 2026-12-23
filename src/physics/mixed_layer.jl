@@ -77,10 +77,10 @@ function statistics!(s::ModelState)
         RHlcl = ml.q / qsat(T_lcl, p_lcl)
         it += 1
     end
-    # air too dry to saturate, or a saturated start, does not converge: no level
+    # air too dry to saturate does not converge: no level
     converged = 0.9999 < RHlcl < 1.0001
     converged ||
-        @warn "LCL iteration did not converge (air too dry or saturated): lcl is NaN" RHlcl lcl maxlog=1
+        @warn "LCL iteration did not converge (air too dry): lcl is NaN" RHlcl lcl maxlog=1
     ml.lcl = converged ? lcl : oftype(lcl, NaN)
     return s
 end
@@ -143,7 +143,7 @@ function mixed_layer!(s::ModelState)
     # no shrinking of the boundary layer
     ml.we = max(ml.we, 0)
 
-    # the layer grows into the free troposphere with we + wf (wf: the heating dFz at its top)
+    # the layer grows into the free troposphere with we + wf (wf: from the radiative divergence dFz)
     wef = ml.we + ml.wf
     ml.wthetae = -ml.we * ml.dtheta
     ml.wqe = -wef * ml.dq
